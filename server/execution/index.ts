@@ -1,12 +1,9 @@
-import { createClient } from "redis";
 import type { ExecEdge, ExecNode } from "../helper/serializenodes";
 import WebSocketManager from "../websocket";
 import { db } from "../prisma/db";
+import { redis } from "./redis";
 
 export type Workflow = { id: string; nodes: ExecNode[]; edges: ExecEdge[] };
-
-const redis = createClient();
-await redis.connect();
 
 export class WorkFlowExecutor {
   private nodeMap: Map<string, ExecNode>;

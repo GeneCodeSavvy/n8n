@@ -55,7 +55,7 @@ const getCredentials = async (workflowid: string) => {
       },
     });
     const data = await response.data;
-    return data.credentials;
+    return data;
   } catch (e) {
     console.log(e);
     throw new Error("Unable to fetch credentials");

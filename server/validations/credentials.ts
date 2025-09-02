@@ -14,3 +14,10 @@ export const saveCredentialSchema = z.object({
   workflowid: z.string(),
   credentials: z.array(credentialsSchema),
 });
+
+export const createCredentialSchema = z.object({
+  workflowid: z.string().min(1),
+  credentials: z.array(
+    z.object({ name: z.string(), value: z.string() })
+  ),
+});

@@ -1,6 +1,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { IncomingMessage } from "http";
 import { createClient } from "redis";
+import { db } from "./prisma/db";
 
 export interface NodeStatusUpdate {
   workflowId: string;
@@ -62,6 +63,22 @@ class WebSocketManager {
                   `Sent update to frontend for node ${parsed.nodeId}: ${parsed.status}`
                 );
               }
+
+              // Update execution record status in DB
+              (db as any).executions
+                ?.updateMany({
+                  where: { workflowId, status: "running" },
+                  data: {
+                    status: parsed.status,
+                    completedAt:
+                      parsed.status === "completed" || parsed.status === "error"
+                        ? new Date()
+                        : undefined,
+                  },
+                })
+                ?.catch(() => {
+                  // executions table may not exist yet
+                });
             } catch (parseError) {
               console.error("Error parsing Redis message:", parseError);
             }

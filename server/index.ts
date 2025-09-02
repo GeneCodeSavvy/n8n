@@ -31,20 +31,27 @@ app.get("/", (req, res) => {
 
 app.get("/workflow/:id", async (req, res) => {
   const workFlowId = req.params.id;
-  if (!workFlowId) res.status(402).json({ message: "WorkFlowId required" });
+  if (!workFlowId) {
+    res.status(400).json({ message: "WorkFlowId required" });
+    return;
+  }
 
-  const workFlowData = await db.workFlows.findFirst({
-    where: {
-      id: workFlowId,
-    },
-    select: {
-      nodes: true,
-      edges: true,
-    },
-  });
-  console.log(workFlowData);
+  try {
+    const workFlowData = await db.workFlows.findFirst({
+      where: {
+        id: workFlowId,
+      },
+      select: {
+        nodes: true,
+        edges: true,
+      },
+    });
 
-  res.json(workFlowData);
+    res.json(workFlowData);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
 });
 
 app.post("/workflow/execute/:id", async (req, res) => {
@@ -159,7 +166,7 @@ app.get("/credentials", async (req, res) => {
       return res.json([]);
     }
 
-    res.json(credentials);
+    res.json(credentials.credentials);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Internal server error" });
