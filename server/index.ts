@@ -9,7 +9,7 @@ import {
   type RawNode,
 } from "./helper/serializenodes";
 import { db } from "./prisma/db";
-import { saveCredentialSchema } from "./validations/credentials";
+import { createCredentialSchema } from "./validations/credentials";
 import { saveSchema } from "./validations/save";
 import WebSocketManager from "./websocket";
 
@@ -96,7 +96,7 @@ app.post("/workflow/execute/:id", async (req, res) => {
   }
 });
 
-app.post("/workflow/save", async (req, res) => {
+app.put("/workflow/save", async (req, res) => {
   const { data, success, error } = saveSchema.safeParse(req.body);
 
   if (!success) {
@@ -123,7 +123,7 @@ app.post("/workflow/save", async (req, res) => {
 });
 
 app.post("/credentials/new", async (req, res) => {
-  const { data, success, error } = saveCredentialSchema.safeParse(req.body);
+  const { data, success, error } = createCredentialSchema.safeParse(req.body);
 
   if (!success) {
     console.log(error);

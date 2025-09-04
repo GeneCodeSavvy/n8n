@@ -1,3 +1,6 @@
 import { createClient } from "redis";
 
-export const redis = createClient();
+const redis = createClient();
+await redis.connect();
+
+export { redis };

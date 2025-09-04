@@ -65,8 +65,8 @@ class WebSocketManager {
               }
 
               // Update execution record status in DB
-              (db as any).executions
-                ?.updateMany({
+              db.executions
+                .updateMany({
                   where: { workflowId, status: "running" },
                   data: {
                     status: parsed.status,
@@ -76,8 +76,8 @@ class WebSocketManager {
                         : undefined,
                   },
                 })
-                ?.catch(() => {
-                  // executions table may not exist yet
+                .catch((err: unknown) => {
+                  console.error("Failed to update execution status:", err);
                 });
             } catch (parseError) {
               console.error("Error parsing Redis message:", parseError);

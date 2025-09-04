@@ -17,8 +17,8 @@ export const saveWorkflow = async (
       nodes: finalNodes,
       edges,
     };
-    const response = await axios.post(
-            `${BACKEN_URL}/workflow/save`,
+    const response = await axios.put(
+      `${BACKEN_URL}/workflow/save`,
       body
     );
     await axios.post(`${BACKEN_URL}/credentials/new`, {
