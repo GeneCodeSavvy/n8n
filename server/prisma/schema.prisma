@@ -30,7 +30,7 @@ model Credentials {
 }
 
 model Executions {
-  id          String    @id
+  id          String    @id @default(uuid())
   workflowId  String
   status      String
   startedAt   DateTime  @default(now())

@@ -1,7 +1,6 @@
 import cors from "cors";
 import express from "express";
 import { createServer } from "http";
-import { createClient } from "redis";
 import { WorkFlowExecutor } from "./execution";
 import {
   extractExecNE,
@@ -47,6 +46,10 @@ app.get("/workflow/:id", async (req, res) => {
       },
     });
 
+    if (!workFlowData) {
+      res.status(404).json({ message: "Workflow not found" });
+      return;
+    }
     res.json(workFlowData);
   } catch (e) {
     console.error(e);
@@ -82,7 +85,7 @@ app.post("/workflow/execute/:id", async (req, res) => {
       edges: execEdges,
     });
     const startNodeId = execNodes.find((n) => n.type === "manual")?.id;
-    if (!startNodeId) throw new Error();
+    if (!startNodeId) throw new Error("No manual trigger node found in workflow");
     await executor.run(startNodeId);
     // if (success) {
     //   res.json({ message: "execution successfull" });
@@ -105,21 +108,26 @@ app.put("/workflow/save", async (req, res) => {
     return;
   }
 
-  await db.workFlows.upsert({
-    where: {
-      id: data.id,
-    },
-    update: {
-      nodes: data.nodes,
-      edges: data.edges,
-    },
-    create: {
-      id: data.id,
-      nodes: data.nodes,
-      edges: data.edges,
-    },
-  });
-  res.json({ message: "Worflow saved successfully" });
+  try {
+    await db.workFlows.upsert({
+      where: {
+        id: data.id,
+      },
+      update: {
+        nodes: data.nodes,
+        edges: data.edges,
+      },
+      create: {
+        id: data.id,
+        nodes: data.nodes,
+        edges: data.edges,
+      },
+    });
+    res.json({ message: "Worflow saved successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
 });
 
 app.post("/credentials/new", async (req, res) => {
@@ -130,19 +138,24 @@ app.post("/credentials/new", async (req, res) => {
     res.status(402).json({ message: "bad request" });
     return;
   }
-  await db.credentials.upsert({
-    where: {
-      workFlowId: data.workflowid,
-    },
-    update: {
-      credentials: data.credentials,
-    },
-    create: {
-      workFlowId: data.workflowid,
-      credentials: data.credentials,
-    },
-  });
-  res.json({ message: "credentials saved successfully" });
+  try {
+    await db.credentials.upsert({
+      where: {
+        workFlowId: data.workflowid,
+      },
+      update: {
+        credentials: data.credentials,
+      },
+      create: {
+        workFlowId: data.workflowid,
+        credentials: data.credentials,
+      },
+    });
+    res.json({ message: "credentials saved successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
 });
 
 app.get("/credentials", async (req, res) => {

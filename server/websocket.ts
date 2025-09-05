@@ -64,21 +64,20 @@ class WebSocketManager {
                 );
               }
 
-              // Update execution record status in DB
-              db.executions
-                .updateMany({
-                  where: { workflowId, status: "running" },
-                  data: {
-                    status: parsed.status,
-                    completedAt:
-                      parsed.status === "completed" || parsed.status === "error"
-                        ? new Date()
-                        : undefined,
-                  },
-                })
-                .catch((err: unknown) => {
-                  console.error("Failed to update execution status:", err);
-                });
+              // Update execution record status in DB only on terminal states
+              if (parsed.status === "completed" || parsed.status === "error") {
+                db.executions
+                  .updateMany({
+                    where: { workflowId, status: "running" },
+                    data: {
+                      status: parsed.status,
+                      completedAt: new Date(),
+                    },
+                  })
+                  .catch((err: unknown) => {
+                    console.error("Failed to update execution status:", err);
+                  });
+              }
             } catch (parseError) {
               console.error("Error parsing Redis message:", parseError);
             }
