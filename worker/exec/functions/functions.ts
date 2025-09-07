@@ -3,7 +3,7 @@ import { SendMail } from "../../resend";
 import { RunAgent } from "../agent";
 import { credConfig } from "../credConfig";
 import type { Credentials, DataConfig } from "../../types";
-import type { TelegramContext } from "../context";
+import type { TelegramContext } from "../../types";
 
 const getCreds = (
   tools: string[],
@@ -48,12 +48,7 @@ export const ExecTelegram = async (data: {
       throw new Error("ChatId and message are required");
     }
 
-    const { credentials } = data;
-    if (!data.credentials) {
-      throw new Error("Credentials not found");
-    }
-
-    const credentialsData = credentials as {
+    const credentialsData = data.credentials as {
       info: { name: string; value: string }[];
       service: string;
     }[];
@@ -137,12 +132,10 @@ export const ListenTelegram = async (
     });
   };
 
-  const message = await waitForMessage();
-  // console.log(
-  //   `Received message from ${
-  //     message.from.username || message.from.first_name
-  //   }: ${message.text}`
-  // );
+  const timeout = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error("Telegram listen timeout after 60s")), 60_000)
+  );
+  const message = await Promise.race([waitForMessage(), timeout]);
 
   return message.text as string;
 };
@@ -168,11 +161,7 @@ export const ExecGmail = async (
   if (!recipientMail || !mailBody) {
     throw new Error("Recipient, subject, and body are required");
   }
-  const { credentials } = data;
-  if (!data.credentials) {
-    throw new Error("Credentials not found");
-  }
-  const credentialsData = credentials as {
+  const credentialsData = data.credentials as {
     info: { name: string; value: string }[];
     service: string;
   }[];
@@ -202,6 +191,9 @@ export const ExecAgentWrapper = async (data: {
     const agentCreds =
       data.credentials.find((c) => c.service === "Agent")?.info ?? [];
 
+    if (typeof rawTools !== "string") {
+      throw new Error("tools field is missing or invalid");
+    }
     const tools = JSON.parse(rawTools);
     const credentials = getCreds(tools, agentCreds);
     console.log(`creds : ${credentials}`);
@@ -219,11 +211,7 @@ export const ExecAgentWrapper = async (data: {
         credentials: [...credentials],
       },
     };
-    try {
-      await RunAgent(agentPayload);
-    } catch (e) {
-      console.log(e);
-    }
+    await RunAgent(agentPayload);
     return true;
   } catch (e) {
     console.log(e);

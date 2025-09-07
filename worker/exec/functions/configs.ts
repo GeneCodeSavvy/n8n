@@ -16,7 +16,7 @@ type execData = {
 
 export const execFunctions = {
   manual: () => {
-    console.log("------------------Workflow started----------");
+    return true;
   },
   //configure for receiving context
   telegram: (workflowid: string, data: execData) => {

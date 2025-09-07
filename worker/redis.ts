@@ -3,14 +3,14 @@ import type { RedisClient } from "./index.ts";
 export const setOutput = async (
   redis: RedisClient,
   nodeId: string,
-  data: any
+  data: unknown
 ) => {
   const key = `output:nodeId:${nodeId}`;
 
-  const seralizedOutput = JSON.stringify(data);
+  const serializedOutput = JSON.stringify(data);
   try {
     //can configure later
-    await redis.set(key, seralizedOutput, {
+    await redis.set(key, serializedOutput, {
       expiration: {
         type: "EX",
         value: 120,
