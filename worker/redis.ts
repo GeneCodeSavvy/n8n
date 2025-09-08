@@ -30,7 +30,7 @@ export const publishUpdates = async (
 ) => {
   await redis.publish(
     `updates:${workflowId}`,
-    JSON.stringify({ nodeId, status })
+    JSON.stringify({ nodeId, workflowId, status })
   );
 };
 
