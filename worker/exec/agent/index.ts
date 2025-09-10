@@ -13,8 +13,7 @@ const llm = new ChatGoogleGenerativeAI({
 });
 
 export async function RunAgent(inputData: DataConfig) {
-  try {
-    function getTools() {
+  function getTools() {
       const telegram = tool(
         async ({ message }) => {
           await ExecTelegram({
@@ -78,7 +77,7 @@ export async function RunAgent(inputData: DataConfig) {
       const lastMessage = messages.at(-1);
 
       //llm is calling more tools which means CHAIN needs to continue
-      if (lastMessage?.tool_calls?.length) {
+      if ((lastMessage as any)?.tool_calls?.length) {
         return "Action";
       }
       // Otherwise, we stop (reply to the user)
@@ -107,16 +106,13 @@ export async function RunAgent(inputData: DataConfig) {
     const result = await agent.invoke({ messages });
     if (!result.messages || result.messages.length === 0) return;
     console.log("--------------INFORMATION ABOUT THE EXECUTION------- \n");
-    console.log("User asked for: ", result.messages[0].content);
+    console.log("User asked for: ", result.messages[0]?.content);
     console.log("--------------TOOLS CALLED--------------------------");
-    for (const toolCall of result.messages[1].tool_calls) {
+    for (const toolCall of (result.messages[1] as any)?.tool_calls ?? []) {
       console.log(
         `Agent called ${toolCall.name} and  send : ${toolCall.args.message} to ${toolCall.args.to} \n`
       );
     }
     console.log("--------------AGENT RESPONSE------------------------ \n");
-    console.log(`${result.messages.at(-1).content}`);
-  } catch (e) {
-    console.log(e);
-  }
+    console.log(`${result.messages.at(-1)?.content}`);
 }

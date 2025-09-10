@@ -132,12 +132,21 @@ export const ListenTelegram = async (
     });
   };
 
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error("Telegram listen timeout after 60s")), 60_000)
-  );
-  const message = await Promise.race([waitForMessage(), timeout]);
-
-  return message.text as string;
+  let timerId: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timerId = setTimeout(
+      () => reject(new Error("Telegram listen timeout after 60s")),
+      60_000
+    );
+  });
+  try {
+    const message = await Promise.race([waitForMessage(), timeout]);
+    clearTimeout(timerId!);
+    return message.text as string;
+  } catch (e) {
+    clearTimeout(timerId!);
+    throw e;
+  }
 };
 
 export const ExecGmail = async (
@@ -185,36 +194,31 @@ export const ExecAgentWrapper = async (data: {
     info: { name: string; value: string }[];
     service: string;
   }[];
-}) => {
-  try {
-    const rawTools = data.formData.find((d) => d.name === "tools")?.value; // "[\"telegram"\ , \"gmail"\]"
-    const agentCreds =
-      data.credentials.find((c) => c.service === "Agent")?.info ?? [];
+}): Promise<boolean> => {
+  const rawTools = data.formData.find((d) => d.name === "tools")?.value; // "[\"telegram"\ , \"gmail"\]"
+  const agentCreds =
+    data.credentials.find((c) => c.service === "Agent")?.info ?? [];
 
-    if (typeof rawTools !== "string") {
-      throw new Error("tools field is missing or invalid");
-    }
-    const tools = JSON.parse(rawTools);
-    const credentials = getCreds(tools, agentCreds);
-    console.log(`creds : ${credentials}`);
-    const filteredFormData = data.formData.filter(
-      (d) => d.name !== "tools"
-    ) as {
-      name: string;
-      value: string;
-    }[];
-    //if (typeof tools === "string") return;
-    const agentPayload: DataConfig = {
-      tools: tools?.length !== 0 ? tools : [],
-      data: {
-        formData: filteredFormData,
-        credentials: [...credentials],
-      },
-    };
-    await RunAgent(agentPayload);
-    return true;
-  } catch (e) {
-    console.log(e);
-    return false;
+  if (typeof rawTools !== "string") {
+    throw new Error("tools field is missing or invalid");
   }
+  const tools = JSON.parse(rawTools);
+  const credentials = getCreds(tools, agentCreds);
+  console.log(`creds : ${credentials}`);
+  const filteredFormData = data.formData.filter(
+    (d) => d.name !== "tools"
+  ) as {
+    name: string;
+    value: string;
+  }[];
+  //if (typeof tools === "string") return;
+  const agentPayload: DataConfig = {
+    tools: tools?.length !== 0 ? tools : [],
+    data: {
+      formData: filteredFormData,
+      credentials: [...credentials],
+    },
+  };
+  await RunAgent(agentPayload);
+  return true;
 };
