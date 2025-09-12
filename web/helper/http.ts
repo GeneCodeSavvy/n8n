@@ -1,6 +1,5 @@
 import { Edge, Node } from "@xyflow/react";
 import axios from "axios";
-import { embeddNodeData } from "./embeddFormData";
 import { useCredentialStore } from "@/store/credentials";
 import { BACKEN_URL } from "@/costant";
 
@@ -10,11 +9,10 @@ export const saveWorkflow = async (
   edges: Edge[]
 ) => {
   try {
-    const finalNodes = embeddNodeData(nodes);
     const credentials = useCredentialStore.getState().credentials;
     const body = {
       id: workFlowId,
-      nodes: finalNodes,
+      nodes,
       edges,
     };
     const response = await axios.put(
@@ -49,11 +47,9 @@ export const getWorkflow = async (workflowid: string) => {
 
 const getCredentials = async (workflowid: string) => {
   try {
-    const response = await axios.get(`${BACKEN_URL}/credentials`, {
-      params: {
-        workflowid,
-      },
-    });
+    const response = await axios.get(
+      `${BACKEN_URL}/credentials/${workflowid}`
+    );
     const data = await response.data;
     return data;
   } catch (e) {

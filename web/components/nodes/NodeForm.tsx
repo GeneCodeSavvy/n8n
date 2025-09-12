@@ -247,7 +247,7 @@ export default function NodeForm({
               type={field.type}
               name={field.name}
               defaultValue={
-                savedData?.data.length !== 0 ? savedData?.data[i].value : ""
+                savedData?.data?.find((d) => d.name === field.name)?.value ?? ""
               }
               placeholder={field.placeholder}
               className="border bg-card text-foreground placeholder-muted-foreground rounded-lg px-3 py-2 focus:ring-2 focus:ring-ring focus:outline-none shadow-sm"

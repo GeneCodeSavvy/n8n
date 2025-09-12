@@ -9,21 +9,12 @@ import { newNodeParams } from "@/lib/types";
 import { NodeLibrary } from "./NodesLibrary";
 
 export const NodeSheet = ({
-  isOpen,
-  openSheet,
   addNewNode,
-  closeSheet,
 }: {
-  isOpen: boolean;
-  openSheet: () => void;
   addNewNode: (data: newNodeParams) => void;
-  closeSheet: () => void;
 }) => {
   return (
-    <Sheet
-      open={isOpen}
-      onOpenChange={(value) => (value ? openSheet() : closeSheet())}
-    >
+    <Sheet>
       <SheetContent className="ease-in-out bg-sidebar">
         <SheetHeader>
           <SheetTitle className="text-primary text-lg">

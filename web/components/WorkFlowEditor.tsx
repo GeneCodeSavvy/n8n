@@ -28,7 +28,6 @@ import { getWorkflow, saveWorkflow } from "@/helper/http";
 import { ProviderWrapper } from "@/helper/Providers";
 import { generateRandomString } from "@/helper/randomUUID";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { useSheetStore } from "@/store/sheetStore";
 import FullScreenLoader from "./extras/FullPageLoader";
 import { BACKEN_URL } from "@/costant";
 
@@ -43,7 +42,6 @@ export const WorkFlowEditor = ({ workFlowId }: { workFlowId: string }) => {
 function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
-  const { isOpen, openSheet, closeSheet } = useSheetStore();
   const nodesRef = useRef<Node[]>([]);
   const edgesRef = useRef<Edge[]>([]);
   const [loading, setLoading] = useState(true);
@@ -288,9 +286,6 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
         )}
 
         <NodeSheet
-          closeSheet={closeSheet}
-          isOpen={isOpen}
-          openSheet={openSheet}
           addNewNode={handleAddNode}
         />
       </ReactFlow>
