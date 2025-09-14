@@ -23,7 +23,7 @@ export const saveWorkflow = async (
       workflowid: workFlowId,
       credentials,
     });
-    const data = await response.data;
+    const data = response.data;
     return data.message as string;
   } catch (e) {
     console.log(e);
@@ -36,7 +36,7 @@ export const getWorkflow = async (workflowid: string) => {
     const response = await axios.get(
       `${BACKEN_URL}/workflow/${workflowid}`
     );
-    const nodesData = await response.data;
+    const nodesData = response.data;
     const credentialData = await getCredentials(workflowid);
     return { nodesData, credentialData };
   } catch (e) {
@@ -50,7 +50,7 @@ const getCredentials = async (workflowid: string) => {
     const response = await axios.get(
       `${BACKEN_URL}/credentials/${workflowid}`
     );
-    const data = await response.data;
+    const data = response.data;
     return data;
   } catch (e) {
     console.log(e);

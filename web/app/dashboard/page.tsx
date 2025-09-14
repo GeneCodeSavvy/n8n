@@ -62,6 +62,10 @@ export default function DashboardPage() {
   const handleDuplicateWorkflow = async (workflowId: string, name: string) => {
     try {
       const res = await fetch(`${BACKEND_URL}/workflow/${workflowId}`);
+      if (!res.ok) {
+        toast.error("Failed to fetch workflow data");
+        return;
+      }
       const source = await res.json();
       const newId = crypto.randomUUID();
       const response = await fetch(`${BACKEND_URL}/workflow/save`, {
@@ -77,8 +81,10 @@ export default function DashboardPage() {
         }),
       });
       if (response.ok) {
-        await fetchWorkflows();
         toast.success("Workflow duplicated successfully");
+        fetchWorkflows();
+      } else {
+        toast.error("Failed to duplicate workflow");
       }
     } catch (error) {
       console.error("Failed to duplicate workflow:", error);

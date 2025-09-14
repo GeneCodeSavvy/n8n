@@ -102,7 +102,6 @@ export default function NodeForm({
       }
     }
     //adds to the zustand
-    console.log(finalData);
     addNodeData({
       nodeId,
       data: finalData,
