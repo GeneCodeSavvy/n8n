@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
+import { formatDistanceToNow } from "@/lib/utils";
 
 interface WorkflowData {
   id: string;
@@ -96,24 +97,6 @@ export default function DashboardPage() {
     return workflow.name || `Workflow ${workflow.id.slice(0, 8)}`;
   };
 
-  const formatDateTime = (date: Date) => {
-    const now = new Date();
-    const diff = now.getTime() - new Date(date).getTime();
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
-    if (days > 0) {
-      return `${days}d ago`;
-    } else if (hours > 0) {
-      return `${hours}h ago`;
-    } else if (minutes > 0) {
-      return `${minutes}m ago`;
-    } else {
-      return "Just now";
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -170,7 +153,7 @@ export default function DashboardPage() {
                       </div>
                       {workflow.createdAt && (
                         <span className="text-xs text-muted-foreground ml-auto">
-                          {formatDateTime(workflow.createdAt)}
+                          {formatDistanceToNow(workflow.createdAt)}
                         </span>
                       )}
                     </div>
@@ -205,7 +188,7 @@ export default function DashboardPage() {
                       <span>{workflow.nodes?.length || 0} nodes</span>
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        {workflow.updatedAt ? formatDateTime(workflow.updatedAt) : "Never edited"}
+                        {workflow.updatedAt ? formatDistanceToNow(workflow.updatedAt) : "Never edited"}
                       </span>
                     </div>
                     <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />

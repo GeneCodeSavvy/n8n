@@ -41,10 +41,6 @@ export default function ExecutionsPage() {
     fetchExecutions();
   }, [fetchExecutions]);
 
-  const handleRefresh = () => {
-    fetchExecutions();
-  };
-
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "running":
@@ -99,7 +95,7 @@ export default function ExecutionsPage() {
         <Button
           variant="outline"
           size="icon"
-          onClick={handleRefresh}
+          onClick={fetchExecutions}
           disabled={loading}
         >
           <RefreshCw className="h-4 w-4" />
