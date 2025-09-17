@@ -94,7 +94,7 @@ app.post("/workflow/execute/:id", async (req, res) => {
     // }
     res.json({ message: "executed successfully" });
   } catch (e) {
-    console.log(e);
+    console.error(e);
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -103,7 +103,7 @@ app.put("/workflow/save", async (req, res) => {
   const { data, success, error } = saveSchema.safeParse(req.body);
 
   if (!success) {
-    console.log(error);
+    console.error(error);
     res.status(402).json({ message: "bad request" });
     return;
   }
@@ -134,7 +134,7 @@ app.post("/credentials/new", async (req, res) => {
   const { data, success, error } = createCredentialSchema.safeParse(req.body);
 
   if (!success) {
-    console.log(error);
+    console.error(error);
     res.status(402).json({ message: "bad request" });
     return;
   }

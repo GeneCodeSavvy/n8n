@@ -33,7 +33,9 @@ export default function NodeForm({
   const selectedMode = useState("send");
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [selectedCredentials, setSelectedCredentials] = useState("");
-  const availableTools = ["telegram", "gmail"];
+  const availableTools = Object.keys(nodeConfigs).filter(
+    (k) => k !== "manual" && k !== "ai"
+  );
   const [dymanicCredentialFiels, setDynamicCredentialFields] = useState<
     { label: string; name: string; type: string; required: boolean }[]
   >([]);

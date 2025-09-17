@@ -11,7 +11,7 @@ type execData = {
     info: { name: string; value: string }[];
     service: string;
   }[];
-  context?: string[];
+  context?: (unknown | null)[];
 };
 
 export const execFunctions = {

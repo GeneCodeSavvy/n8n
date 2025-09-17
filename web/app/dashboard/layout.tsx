@@ -53,18 +53,17 @@ function DashboardBreadcrumb() {
         <BreadcrumbItem className="hidden md:block">
           <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
         </BreadcrumbItem>
-        {path !== "/dashboard" && (
+        {path === "/dashboard" ? (
+          <BreadcrumbItem>
+            <BreadcrumbPage>Workflows</BreadcrumbPage>
+          </BreadcrumbItem>
+        ) : (
           <>
             <BreadcrumbSeparator className="hidden md:block" />
             <BreadcrumbItem>
               <BreadcrumbPage>{pageName}</BreadcrumbPage>
             </BreadcrumbItem>
           </>
-        )}
-        {path === "/dashboard" && (
-          <BreadcrumbItem>
-            <BreadcrumbPage>Workflows</BreadcrumbPage>
-          </BreadcrumbItem>
         )}
       </BreadcrumbList>
     </Breadcrumb>
