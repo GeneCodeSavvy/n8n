@@ -35,7 +35,6 @@ export const ExecTelegram = async (data: {
   }[];
   context?: TelegramContext;
 }) => {
-  console.log("reached exec telegram");
   try {
     const chatId = data.formData
       .find((field) => field.name === "chatId")
@@ -89,7 +88,6 @@ export const ListenTelegram = async (
     service: string;
   }[]
 ) => {
-  console.log("-----------LISTENING TO MESSAGES-------------");
   const telegramCreds = credentials.find((cred) => cred.service === "Telegram");
   const botToken = telegramCreds?.info
     .find((info) => info.name === "Bot Token")
@@ -204,7 +202,6 @@ export const ExecAgentWrapper = async (data: {
   }
   const tools = JSON.parse(rawTools);
   const credentials = getCreds(tools, agentCreds);
-  console.log(`creds : ${credentials}`);
   const filteredFormData = data.formData.filter(
     (d) => d.name !== "tools"
   ) as {

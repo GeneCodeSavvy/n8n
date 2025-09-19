@@ -1,4 +1,4 @@
-import { WS_URL } from "@/costant";
+import { WS_URL } from "@/constant";
 import { useEffect, useRef, useState } from "react";
 
 export interface NodeStatusUpdate {

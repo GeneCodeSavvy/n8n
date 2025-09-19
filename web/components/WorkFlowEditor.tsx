@@ -29,7 +29,7 @@ import { ProviderWrapper } from "@/helper/Providers";
 import { generateRandomString } from "@/helper/randomUUID";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import FullScreenLoader from "./extras/FullPageLoader";
-import { BACKEN_URL } from "@/costant";
+import { BACKEND_URL } from "@/constant";
 
 export const WorkFlowEditor = ({ workFlowId }: { workFlowId: string }) => {
   return (
@@ -79,7 +79,7 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
     try {
       clearNodeStatuses();
       const response = await axios.post(
-        `${BACKEN_URL}/workflow/execute/${workFlowId}`
+        `${BACKEND_URL}/workflow/execute/${workFlowId}`
       );
       if (response.status !== 200) {
         toast.error("Execution Failed");

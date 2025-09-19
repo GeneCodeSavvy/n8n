@@ -158,11 +158,12 @@ app.post("/credentials/new", async (req, res) => {
   }
 });
 
-app.get("/credentials", async (req, res) => {
-  const workflowId = req.query.workflowid as string;
+app.get("/credentials/:workflowId", async (req, res) => {
+  const workflowId = req.params.workflowId;
 
   if (!workflowId) {
-    return res.status(400).json({ message: "Workflow ID is required" });
+    res.status(400).json({ message: "Workflow ID is required" });
+    return;
   }
 
   try {
@@ -176,12 +177,58 @@ app.get("/credentials", async (req, res) => {
     });
 
     if (!credentials) {
-      return res.json([]);
+      res.json([]);
+      return;
     }
 
     res.json(credentials.credentials);
   } catch (error) {
     console.error(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+app.get("/workflows", async (req, res) => {
+  try {
+    const workflows = await db.workFlows.findMany({
+      select: {
+        id: true,
+        nodes: true,
+        edges: true,
+      },
+    });
+    res.json(workflows);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+app.delete("/workflows/:id", async (req, res) => {
+  const id = req.params.id;
+  if (!id) {
+    res.status(400).json({ message: "Workflow ID is required" });
+    return;
+  }
+  try {
+    await db.workFlows.delete({
+      where: { id },
+    });
+    res.json({ message: "Workflow deleted" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+app.get("/executions", async (req, res) => {
+  try {
+    const executions = await db.executions.findMany({
+      orderBy: { startedAt: "desc" },
+    });
+    res.json(executions);
+  } catch (e) {
+    console.error(e);
     res.status(500).json({ message: "Internal server error" });
   }
 });

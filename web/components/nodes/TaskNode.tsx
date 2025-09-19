@@ -52,7 +52,6 @@ export const TaskNode = ({ data, nodeStatus }: TaskNodeProps) => {
 						className="h-10 w-10 text-lg border border-accent bg-transparent hover:text-white text-white"
 						variant={"default"}
 						onClick={() => {
-							console.log("clicked");
 							openSheet();
 						}}
 					>

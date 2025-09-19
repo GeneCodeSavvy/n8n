@@ -18,7 +18,7 @@ export const setOutput = async (
     });
     console.log(`added output for node: ${nodeId}`);
   } catch (e) {
-    console.log(e);
+    console.error(e);
   }
 };
 
@@ -46,7 +46,7 @@ export const getContext = async (redis: RedisClient, nodes: string[]) => {
   try {
     rawOutputs = await redis.mGet(keys);
   } catch (e) {
-    console.log("error in getting outputs:", e);
+    console.error("error in getting outputs:", e);
     return [];
   }
 
@@ -59,7 +59,7 @@ export const getContext = async (redis: RedisClient, nodes: string[]) => {
       return JSON.parse(rawData);
     } catch (e) {
       const nodeId = nodes[index];
-      console.log(`error parsing context data for ${nodeId}`, e);
+      console.error(`error parsing context data for ${nodeId}`, e);
       return rawData;
     }
   });
