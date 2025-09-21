@@ -77,7 +77,7 @@ export const ExecTelegram = async (data: {
 
     return true;
   } catch (e) {
-    console.log(e);
+    console.error(e);
     return false;
   }
 };

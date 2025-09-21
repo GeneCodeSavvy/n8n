@@ -26,7 +26,7 @@ export const saveWorkflow = async (
     const data = response.data;
     return data.message as string;
   } catch (e) {
-    console.log(e);
+    console.error(e);
     throw new Error("Unable to save WorkFlow");
   }
 };
@@ -40,7 +40,7 @@ export const getWorkflow = async (workflowid: string) => {
     const credentialData = await getCredentials(workflowid);
     return { nodesData, credentialData };
   } catch (e) {
-    console.log(e);
+    console.error(e);
     throw new Error();
   }
 };
@@ -53,7 +53,7 @@ const getCredentials = async (workflowid: string) => {
     const data = response.data;
     return data;
   } catch (e) {
-    console.log(e);
+    console.error(e);
     throw new Error("Unable to fetch credentials");
   }
 };

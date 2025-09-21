@@ -105,14 +105,4 @@ export async function RunAgent(inputData: DataConfig) {
     ];
     const result = await agent.invoke({ messages });
     if (!result.messages || result.messages.length === 0) return;
-    console.log("--------------INFORMATION ABOUT THE EXECUTION------- \n");
-    console.log("User asked for: ", result.messages[0]?.content);
-    console.log("--------------TOOLS CALLED--------------------------");
-    for (const toolCall of (result.messages[1] as any)?.tool_calls ?? []) {
-      console.log(
-        `Agent called ${toolCall.name} and  send : ${toolCall.args.message} to ${toolCall.args.to} \n`
-      );
-    }
-    console.log("--------------AGENT RESPONSE------------------------ \n");
-    console.log(`${result.messages.at(-1)?.content}`);
 }
