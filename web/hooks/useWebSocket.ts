@@ -1,5 +1,5 @@
-import { WS_URL } from "@/costant";
-import { useEffect, useRef, useState } from "react";
+import { WS_URL } from "@/constant";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface NodeStatusUpdate {
 	workflowId: string;
@@ -14,14 +14,13 @@ export const useWebSocket = (workflowId: string) => {
 		Map<string, NodeStatusUpdate>
 	>(new Map());
 	const [isConnected, setIsConnected] = useState(false);
-	let tries = 0;
 	const wsRef = useRef<WebSocket | null>(null);
 
 	useEffect(() => {
 		if (!workflowId) return;
 
 		// Create WebSocket connection
-		const ws = new WebSocket(`${WS_URL}?workflowId=${workflowId}`);
+		const ws = new WebSocket(`${WS_URL}/?workflowId=${workflowId}`);
 		wsRef.current = ws;
 
 		ws.onopen = () => {
@@ -37,7 +36,7 @@ export const useWebSocket = (workflowId: string) => {
 					newMap.set(update.nodeId, update);
 					return newMap;
 				});
-			} catch (error) {
+			} catch {
 				//	console.error("Error parsing WebSocket message:", error);
 			}
 		};
@@ -58,13 +57,16 @@ export const useWebSocket = (workflowId: string) => {
 		};
 	}, [workflowId]);
 
-	const getNodeStatus = (nodeId: string): NodeStatusUpdate | undefined => {
-		return nodeStatuses.get(nodeId);
-	};
+	const getNodeStatus = useCallback(
+		(nodeId: string): NodeStatusUpdate | undefined => {
+			return nodeStatuses.get(nodeId);
+		},
+		[nodeStatuses]
+	);
 
-	const clearNodeStatuses = () => {
+	const clearNodeStatuses = useCallback(() => {
 		setNodeStatuses(new Map());
-	};
+	}, []);
 
 	return {
 		nodeStatuses,

@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import Link from "next/link";
 import {
   Zap,
   Shield,
@@ -9,11 +11,10 @@ import {
   MessageSquare,
   Mail,
   Bot,
+  ArrowRight,
 } from "lucide-react";
-import { NewWorkFlow } from "@/components/NewFlowButton";
-import * as motion from "motion/react-client";
+import { Button } from "@/components/ui/button";
 
-// Reusable integrations data
 const integrations = [
   {
     name: "Telegram",
@@ -28,12 +29,6 @@ const integrations = [
     icon: Mail,
   },
   {
-    name: "WhatsApp",
-    desc: "Messages via API",
-    status: "Coming Soon",
-    icon: MessageSquare,
-  },
-  {
     name: "AI Agents",
     desc: "OpenAI, Gemini, Claude",
     status: "Active",
@@ -41,202 +36,163 @@ const integrations = [
   },
 ];
 
+const features = [
+  {
+    icon: Workflow,
+    title: "Visual Workflow Builder",
+    desc: "Build workflows visually with React Flow's intuitive drag-and-drop canvas.",
+  },
+  {
+    icon: Globe,
+    title: "Global Integrations",
+    desc: "Connect tools like Telegram and Gmail in a snap.",
+  },
+  {
+    icon: Shield,
+    title: "Secure Credentials",
+    desc: "Your API keys and credentials stay safe with secure storage.",
+  },
+  {
+    icon: Zap,
+    title: "Instant Execution",
+    desc: "Run workflows and see results in real-time.",
+  },
+  {
+    icon: Code2,
+    title: "Modern Stack",
+    desc: "Built with Next.js 15, React 19, and TypeScript.",
+  },
+  {
+    icon: Database,
+    title: "Scalable Storage",
+    desc: "Reliable data persistence with PostgreSQL and Prisma.",
+  },
+];
+
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
-      <nav className="sticky top-0 bg-background/90 backdrop-blur-md border-b border-border/50 z-50">
+    <div className="min-h-screen bg-background">
+      <nav className="sticky top-0 bg-background/80 backdrop-blur-md border-b z-50">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-md flex items-center justify-center transition-transform hover:rotate-3">
-              <span className="text-primary-foreground font-bold text-xl tracking-tight">
-                x8x
-              </span>
+          <Link href="/" className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-primary rounded-lg flex items-center justify-center">
+              <span className="text-primary-foreground font-bold text-sm">n8n</span>
             </div>
-            <span className="text-lg font-semibold text-foreground hidden sm:block">
-              x8x Workflow
-            </span>
-          </div>
-          <div className="flex items-center gap-6 sm:gap-8">
+            <span className="text-lg font-semibold">n8n</span>
+          </Link>
+          <div className="flex items-center gap-4">
             <a
               href="#features"
-              className="text-muted-foreground hover:text-primary text-sm font-medium transition-colors duration-300"
+              className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors hidden sm:block"
             >
               Features
             </a>
             <a
               href="#integrations"
-              className="text-muted-foreground hover:text-primary text-sm font-medium transition-colors duration-300"
+              className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors hidden sm:block"
             >
               Integrations
             </a>
-            <NewWorkFlow className="relative bg-primary text-primary-foreground px-4 sm:px-6 py-2 rounded-md font-medium text-sm hover:bg-primary/90 transition-all duration-300 group">
-              <span className="relative z-10">Get Started</span>
-              <span className="absolute inset-0 bg-gradient-to-r from-transparent to-accent/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></span>
-            </NewWorkFlow>
+            <Button asChild>
+              <Link href="/dashboard">Get Started</Link>
+            </Button>
           </div>
         </div>
       </nav>
-      <section className="relative pt-24 pb-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        <motion.div
-          initial={{ skewY: 6 }}
-          animate={{ skewY: -6 }}
-          transition={{ duration: 0.75 }}
-          className="absolute inset-0 bg-gradient-to-b lg:graient-to-br from-primary/20 to-background -skew-y-6 z-0"
-        ></motion.div>
-        <div className="relative container mx-auto flex flex-col lg:flex-row items-center gap-12">
-          <div className="lg:w-1/2 text-left">
-            <div className="inline-flex items-center gap-2 bg-card/70 border border-border px-4 py-1.5 rounded-full mb-6 transition-transform hover:translate-x-2">
-              <Zap className="w-4 h-4 text-primary animate-pulse" />
-              <span className="text-sm font-medium text-orange-400">
-                Open-Source Automation
+
+      <section className="relative pt-20 pb-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-background" />
+        <div className="relative container mx-auto">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 px-4 py-1.5 rounded-full mb-6">
+              <Zap className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-primary">
+                Open-Source Workflow Automation
               </span>
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 tracking-tight leading-tight">
-              Craft Workflows <br />
-              with <span className="text-primary">Ease</span>
+              Build Automations <br />
+              <span className="text-primary">Without Code</span>
             </h1>
-            <p className="text-lg sm:text-xl text-muted-foreground max-w-md mb-8 leading-relaxed">
-              Click and connect your apps to automate tasks effortlessly. No
-              code, just creativity.
+            <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
+              Connect your apps and automate workflows visually. No coding required, just drag, drop, and connect.
             </p>
-            <div className="flex gap-4">
-              <NewWorkFlow>Start Now</NewWorkFlow>
-              <a
-                href="https://github.com/GeneCodeSavvy/n8n"
-                target="_blank"
-                className="bg-card border border-border text-foreground px-6 py-3 rounded-md font-medium text-base hover:bg-muted/70 transition-all duration-300"
-              >
-                GitHub
-              </a>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button asChild size="lg" className="gap-2">
+                <Link href="/dashboard">
+                  Start Building
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </Button>
+              <Button variant="outline" size="lg" asChild>
+                <a href="https://github.com/GeneCodeSavvy/n8n" target="_blank" rel="noopener noreferrer">
+                  View on GitHub
+                </a>
+              </Button>
             </div>
           </div>
         </div>
       </section>
 
-      <section
-        id="features"
-        className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 relative"
-      >
-        <div className="relative container mx-auto">
-          <div className="max-w-lg mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight">
-              Your Automation Toolkit
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              Everything you need to streamline your work, no fluff.
+      <section id="features" className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="container mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4">Everything You Need</h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              A complete toolkit for building and running automated workflows
             </p>
           </div>
-          <div className="space-y-6">
-            {[
-              {
-                icon: Workflow,
-                title: "Click and Add",
-                desc: "Build workflows visually with React Flow’s intuitive canvas.",
-                borderColor: "border-l-orange-400",
-                width: "max-w-2xl",
-              },
-              {
-                icon: Globe,
-                title: "Global",
-                desc: "Connect tools like Telegram and Gmail in a snap.",
-                borderColor: "border-l-white",
-                width: "max-w-xl",
-              },
-              {
-                icon: Shield,
-                title: "Secure Core",
-                desc: "Your credentials stay safe with top-tier encryption.",
-                borderColor: "border-l-orange-400",
-                width: "max-w-3xl",
-              },
-              {
-                icon: Zap,
-                title: "Instant Action",
-                desc: "Run workflows and see results instantly.",
-                borderColor: "border-l-white",
-                width: "max-w-lg",
-              },
-              {
-                icon: Code2,
-                title: "Modern Stack",
-                desc: "Built with Next.js 15, React 19, and TypeScript.",
-                borderColor: "border-l-orange-400",
-                width: "max-w-2xl",
-              },
-              {
-                icon: Database,
-                title: "Scalable Data",
-                desc: "Reliable storage with PostgreSQL and Prisma.",
-                borderColor: "border-l-white",
-                width: "max-w-xl",
-              },
-            ].map((feature, i) => (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature, i) => (
               <div
                 key={i}
-                className={`bg-card border ${feature.borderColor} border-l-4 rounded-md p-6 ${feature.width} opacity-0 animate-[fadeIn_0.5s_ease-out_forwards] transition-all duration-300 hover:shadow-md hover:bg-card/80`}
-                style={{ animationDelay: `${i * 0.1}s` }}
+                className="bg-card border rounded-xl p-6 hover:shadow-lg transition-shadow"
               >
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 bg-primary/10 rounded-md flex items-center justify-center">
-                    <feature.icon className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg sm:text-xl font-semibold mb-2">
-                      {feature.title}
-                    </h3>
-                    <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                      {feature.desc}
-                    </p>
-                  </div>
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <feature.icon className="w-6 h-6 text-primary" />
                 </div>
+                <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
+                <p className="text-muted-foreground">{feature.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section
-        id="integrations"
-        className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 relative"
-      >
+      <section id="integrations" className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="container mx-auto">
-          <div className="max-w-lg mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight">
-              Connect What Matters
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              Link your apps in seconds for seamless automation.
+          <div className="text-center mb-12">
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4">Connect Your Apps</h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              Integrate with popular services and automate across platforms
             </p>
           </div>
-          <div className="flex flex-wrap gap-6 justify-center">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
             {integrations.map((integration, i) => (
               <div
                 key={i}
-                className="bg-card border border-border rounded-md p-6 w-full sm:w-80 opacity-0 animate-[fadeIn_0.5s_ease-out_forwards] transition-all duration-300 hover:shadow-md hover:bg-gradient-to-br hover:from-primary/10 hover:to-accent/10"
-                style={{ animationDelay: `${i * 0.1}s` }}
+                className="bg-card border rounded-xl p-6 hover:shadow-lg transition-shadow"
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 bg-primary/10 rounded-md flex items-center justify-center">
-                    <integration.icon className="w-5 h-5 text-primary" />
+                  <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                    <integration.icon className="w-6 h-6 text-primary" />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-semibold text-lg">
-                        {integration.name}
-                      </h4>
-                      <span
-                        className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                          integration.status === "Active"
-                            ? "bg-primary/10 text-orange-400"
-                            : "bg-muted/50 text-muted-foreground"
-                        }`}
-                      >
-                        {integration.status}
-                      </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <h4 className="font-semibold">{integration.name}</h4>
                     </div>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
+                    <p className="text-sm text-muted-foreground mb-2">
                       {integration.desc}
                     </p>
+                    <span
+                      className={`inline-block text-xs px-2 py-0.5 rounded-full ${
+                        integration.status === "Active"
+                          ? "bg-primary/10 text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {integration.status}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -245,48 +201,46 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 relative">
-        <div className="absolute inset-0 lg:bg-gradient-to-br bg-gradient-to-t from-primary/10 to-background lg:-skew-y-3 z-0"></div>
-        <div className="relative container mx-auto text-center">
-          <div className="max-w-2xl mx-auto bg-card/70 border border-border rounded-xl p-8 shadow-lg transform -rotate-1 hover:rotate-0 transition-transform duration-500">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-6 tracking-tight">
-              Ready to Automate?
-            </h2>
-            <p className="text-lg sm:text-xl text-muted-foreground mb-8">
-              Jump into x8x and start crafting workflows that save you time.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <NewWorkFlow className="relative bg-primary text-primary-foreground px-6 sm:px-8 py-3 rounded-md font-medium text-base hover:bg-primary/90 transition-all duration-300 group flex items-center gap-2">
-                <span className="relative z-10">Get Started Free</span>
-                <span className="absolute inset-0 bg-gradient-to-r from-transparent to-accent/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></span>
-              </NewWorkFlow>
-            </div>
-          </div>
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="container mx-auto text-center">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4">Ready to Get Started?</h2>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
+            Create your first workflow in minutes. No credit card required.
+          </p>
+          <Button asChild size="lg" className="gap-2">
+            <Link href="/dashboard">
+              Open Dashboard
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </Button>
         </div>
       </section>
 
-      <footer className="border-t border-border/50 py-10 px-4 sm:px-6 lg:px-8">
-        <div className="container mx-auto flex flex-col sm:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center transition-transform hover:rotate-3">
-              <span className="text-primary-foreground font-bold text-lg">
-                x8x
-              </span>
+      <footer className="border-t py-8 px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 bg-primary rounded-md flex items-center justify-center">
+              <span className="text-primary-foreground font-bold text-xs">n8n</span>
             </div>
-            <span className="font-semibold text-foreground">x8x Workflow</span>
+            <span className="font-semibold">n8n</span>
           </div>
-          <div className="flex gap-6 sm:gap-8">
+          <p className="text-sm text-muted-foreground">
+            Open-source workflow automation platform
+          </p>
+          <div className="flex items-center gap-4">
             <a
               href="https://github.com/GeneCodeSavvy/n8n"
               target="_blank"
-              className="text-muted-foreground  hover:text-orange-400 text-sm font-medium transition-colors duration-300 underline "
+              rel="noopener noreferrer"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               GitHub
             </a>
             <a
               href="https://codexsavvy.com"
               target="_blank"
-              className="text-muted-foreground  hover:text-orange-400 text-sm font-medium transition-colors duration-300 underline "
+              rel="noopener noreferrer"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               Portfolio
             </a>

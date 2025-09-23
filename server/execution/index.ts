@@ -1,20 +1,20 @@
 import { createClient } from "redis";
 import type { ExecEdge, ExecNode } from "../helper/serializenodes";
-import WebSocketManager from "../websocket";
 import { db } from "../prisma/db";
-
-export type Workflow = { id: string; nodes: ExecNode[]; edges: ExecEdge[] };
+import { publishUpdates, setOutput } from "./redis";
 
 const redis = createClient();
 await redis.connect();
 
+export type Workflow = { id: string; nodes: ExecNode[]; edges: ExecEdge[] };
+
 export class WorkFlowExecutor {
   private nodeMap: Map<string, ExecNode>;
-  private childMap: Map<string, string[]>; // parentId -> childIds[]
+  private childMap: Map<string, string[]>;
   private parentMap: Map<string, string[]>;
   private workflowId: string;
 
-  constructor(workflow: Workflow, wsManager?: WebSocketManager) {
+  constructor(workflow: Workflow) {
     this.workflowId = workflow.id;
     this.nodeMap = new Map(workflow.nodes.map((n) => [n.id, n]));
     this.childMap = new Map();
@@ -33,6 +33,8 @@ export class WorkFlowExecutor {
     const queue: { nodeId: string }[] = [];
     queue.push({ nodeId: startNodeId });
 
+    await this.createExecutionRecord(startNodeId, "running");
+
     while (queue.length > 0) {
       const { nodeId } = queue.shift()!;
       await this.enqueueNodeExecution(nodeId);
@@ -41,6 +43,41 @@ export class WorkFlowExecutor {
       for (const childId of children) {
         queue.push({ nodeId: childId });
       }
+    }
+  }
+
+  private async createExecutionRecord(nodeId: string, status: string, error?: string) {
+    try {
+      await db.executions.create({
+        data: {
+          workflowId: this.workflowId,
+          nodeId,
+          status,
+          error,
+        },
+      });
+      console.log(`[${this.workflowId}] ✅ Created execution record for node ${nodeId} - status: ${status}`);
+    } catch (e) {
+      console.error(`[${this.workflowId}] ❌ Failed to create execution record for node ${nodeId}:`, e);
+    }
+  }
+
+  private async updateExecutionRecord(nodeId: string, status: string, error?: string) {
+    try {
+      await db.executions.updateMany({
+        where: {
+          workflowId: this.workflowId,
+          nodeId,
+        },
+        data: {
+          status,
+          completedAt: new Date(),
+          error,
+        },
+      });
+      console.log(`[${this.workflowId}] ✅ Updated execution record for node ${nodeId} - status: ${status}`);
+    } catch (e) {
+      console.error(`[${this.workflowId}] ❌ Failed to update execution record for node ${nodeId}:`, e);
     }
   }
 
@@ -73,5 +110,26 @@ export class WorkFlowExecutor {
     await redis.rPush("tasks", JSON.stringify(payload));
 
     console.log(`[${this.workflowId}] 📤 Enqueued node ${nodeId}`);
+  }
+
+  async processNodeExecution(nodeId: string, success: boolean, error?: string) {
+    const status = success ? "completed" : "error";
+    
+    await this.updateExecutionRecord(nodeId, status, error);
+
+    await publishUpdates(
+      redis,
+      this.workflowId,
+      nodeId,
+      status
+    );
+
+    if (success) {
+      const node = this.nodeMap.get(nodeId);
+      if (node) {
+        const output = node.data.formData ?? {};
+        await setOutput(redis, nodeId, output);
+      }
+    }
   }
 }

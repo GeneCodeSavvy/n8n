@@ -26,7 +26,6 @@ const getCreds = (
   return credentials;
 };
 
-//configure for the context
 export const ExecTelegram = async (data: {
   formData: { name: string; value: string }[];
   credentials: {
@@ -103,6 +102,7 @@ export const ListenTelegram = async (
   if (!botToken) {
     throw new Error("Telegram bot token not found");
   }
+
   const initRes = await axios.get(
     `https://api.telegram.org/bot${botToken}/getUpdates`
   );
@@ -112,7 +112,6 @@ export const ListenTelegram = async (
       ? initData.result[initData.result.length - 1].update_id + 1
       : 0;
 
-  // Function that waits for a new message
   const waitForMessage = (): Promise<any> => {
     return new Promise(async (resolve, reject) => {
       try {
@@ -124,12 +123,11 @@ export const ListenTelegram = async (
           if (data.result.length > 0) {
             for (const update of data.result) {
               if (update.message) {
-                offset = update.update_id + 1; // update offset
+                offset = update.update_id + 1;
                 return resolve(update.message);
               }
             }
           }
-          // If no message, loop continues
         }
       } catch (err) {
         reject(err);
@@ -138,11 +136,11 @@ export const ListenTelegram = async (
   };
 
   const message = await waitForMessage();
-  // console.log(
-  //   `Received message from ${
-  //     message.from.username || message.from.first_name
-  //   }: ${message.text}`
-  // );
+  console.log(
+    `Received message from ${
+      message.from.username || message.from.first_name
+    }: ${message.text}`
+  );
 
   return message.text as string;
 };
@@ -168,10 +166,12 @@ export const ExecGmail = async (
   if (!recipientMail || !mailBody) {
     throw new Error("Recipient, subject, and body are required");
   }
+
   const { credentials } = data;
   if (!data.credentials) {
     throw new Error("Credentials not found");
   }
+
   const credentialsData = credentials as {
     info: { name: string; value: string }[];
     service: string;
@@ -187,6 +187,7 @@ export const ExecGmail = async (
     body: mailBody,
     key: resendKey,
   });
+
   return true;
 };
 
@@ -198,20 +199,19 @@ export const ExecAgentWrapper = async (data: {
   }[];
 }) => {
   try {
-    const rawTools = data.formData.find((d) => d.name === "tools")?.value; // "[\"telegram"\ , \"gmail"\]"
+    const rawTools = data.formData.find((d) => d.name === "tools")?.value;
     const agentCreds =
       data.credentials.find((c) => c.service === "Agent")?.info ?? [];
 
     const tools = JSON.parse(rawTools);
     const credentials = getCreds(tools, agentCreds);
-    console.log(`creds : ${credentials}`);
+
     const filteredFormData = data.formData.filter(
       (d) => d.name !== "tools"
     ) as {
       name: string;
       value: string;
     }[];
-    //if (typeof tools === "string") return;
     const agentPayload: DataConfig = {
       tools: tools?.length !== 0 ? tools : [],
       data: {
@@ -219,6 +219,7 @@ export const ExecAgentWrapper = async (data: {
         credentials: [...credentials],
       },
     };
+
     try {
       await RunAgent(agentPayload);
     } catch (e) {

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
-  title: "x8x",
+  title: "n8n",
   description: "Build automations like n8n",
 };
 
@@ -14,16 +15,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={` antialiased`}>
-        {children}
+      <body className="antialiased">
+        <TooltipProvider>{children}</TooltipProvider>
         <Toaster
-          theme="dark"
+          theme="light"
           richColors
-          toastOptions={{
-            classNames: {
-              content: "text-amber-200 text-lg font-medium",
-            },
-          }}
           position="top-right"
         />
       </body>

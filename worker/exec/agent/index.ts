@@ -3,6 +3,7 @@ import { MessagesAnnotation, StateGraph } from "@langchain/langgraph";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
+import { isAIMessage } from "@langchain/core/messages";
 import { ExecGmail, ExecTelegram } from "../functions/functions";
 import type { DataConfig } from "../../types";
 import { GOOGLE_API_KEY } from "../../constant";
@@ -87,7 +88,7 @@ export async function RunAgent(inputData: DataConfig) {
       const lastMessage = messages.at(-1);
 
       //llm is calling more tools which means CHAIN needs to continue
-      if (lastMessage?.tool_calls?.length) {
+      if (lastMessage && isAIMessage(lastMessage) && lastMessage.tool_calls?.length) {
         return "Action";
       }
       // Otherwise, we stop (reply to the user)
@@ -118,16 +119,21 @@ export async function RunAgent(inputData: DataConfig) {
     //console.log("executed");
     if (!result.messages || result.messages.length === 0) return;
     console.log("--------------INFORMATION ABOUT THE EXECUTION------- \n");
-    console.log("User asked for: ", result.messages[0].content);
+    const firstMessage = result.messages[0];
+    console.log("User asked for: ", firstMessage?.content);
     console.log("--------------TOOLS CALLED--------------------------");
-    for (const toolCall of result.messages[1].tool_calls) {
-      console.log(
-        `Agent called ${toolCall.name} and  send : ${toolCall.args.message} to ${toolCall.args.to} \n`
-      );
-      //console.log(toolCall)
+    const secondMessage = result.messages[1];
+    if (secondMessage && isAIMessage(secondMessage) && secondMessage.tool_calls) {
+      for (const toolCall of secondMessage.tool_calls) {
+        console.log(
+          `Agent called ${toolCall.name} and  send : ${toolCall.args.message} to ${toolCall.args.to} \n`
+        );
+        //console.log(toolCall)
+      }
     }
     console.log("--------------AGENT RESPONSE------------------------ \n");
-    console.log(`${result.messages.at(-1).content}`);
+    const lastMessage = result.messages.at(-1);
+    console.log(`${lastMessage?.content}`);
   } catch (e) {
     console.log(e);
   }

@@ -8,7 +8,7 @@ type SheetState = {
 };
 
 export const useSheetStore = create<SheetState>((set) => ({
-  isOpen: false,
+  isOpen: true,
   openSheet: () => set({ isOpen: true }),
   closeSheet: () => set({ isOpen: false }),
   toggleSheet: () => set((s) => ({ isOpen: !s.isOpen })),

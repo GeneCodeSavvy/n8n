@@ -1,11 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { AiNode } from "@/components/nodes/AiNode";
 import { ManualNode } from "@/components/nodes/ManualNode";
-import { NodeSheet } from "@/components/nodes/NodesSheet";
 import { PlaceholderNode } from "@/components/nodes/PlaceholderNode";
 import { TaskNode } from "@/components/nodes/TaskNode";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { newNodeParams } from "@/lib/types";
 import "@xyflow/react/dist/style.css";
 import { useMutation } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import {
   Connection,
   Controls,
   Edge,
+  MiniMap,
   Node,
   NodeTypes,
   ReactFlow,
@@ -24,13 +25,16 @@ import {
 import axios from "axios";
 import { toast } from "sonner";
 import { embeddNodeData } from "@/helper/embeddFormData";
-import { getWorkflow, saveWorkflow } from "@/helper/http";
+import { getWorkflow, saveWorkflow, renameWorkflow } from "@/helper/http";
 import { ProviderWrapper } from "@/helper/Providers";
 import { generateRandomString } from "@/helper/randomUUID";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { useSheetStore } from "@/store/sheetStore";
 import FullScreenLoader from "./extras/FullPageLoader";
-import { BACKEN_URL } from "@/costant";
+import { BACKEND_URL } from "@/constant";
+import { Play, Save, Loader2, Settings2 } from "lucide-react";
+import { NodeSheet } from "./nodes/NodesSheet";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 
 export const WorkFlowEditor = ({ workFlowId }: { workFlowId: string }) => {
   return (
@@ -43,57 +47,51 @@ export const WorkFlowEditor = ({ workFlowId }: { workFlowId: string }) => {
 function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
-  const { isOpen, openSheet, closeSheet } = useSheetStore();
   const nodesRef = useRef<Node[]>([]);
   const edgesRef = useRef<Edge[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
+  const [workflowName, setWorkflowName] = useState("");
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const isInitializingRef = useRef(true);
   const handleExecuteRef = useRef<() => void>(() => {});
 
-  // WebSocket integration
   const { getNodeStatus, clearNodeStatuses } = useWebSocket(workFlowId);
 
-  // Utility: filter edges to only those whose endpoints exist
   const filterEdgesForExistingNodes = useCallback(
     (edgesToFilter: Edge[], nodesToCheck: Node[]) => {
       const validIds = new Set(nodesToCheck.map((n) => n.id));
       return edgesToFilter.filter(
-        (e) =>
-          validIds.has(e.source as string) && validIds.has(e.target as string)
+        (e) => validIds.has(e.source as string) && validIds.has(e.target as string)
       );
     },
     []
   );
 
-  const handleDeleteNode = useCallback(
-    (id: string) => {
-      setNodes((n) => n.filter((node) => node.id !== id));
-    },
-    [setNodes]
-  );
+  const handleDeleteNode = useCallback((id: string) => {
+    setNodes((n) => n.filter((node) => node.id !== id));
+  }, [setNodes]);
 
   const handleExecute = useCallback(async () => {
-    // if (!isSaved) {
-    //   toast.warning("Please save the workflow first before executing");
-    //   return;
-    // }
+    setIsRunning(true);
     try {
       clearNodeStatuses();
-      const response = await axios.post(
-        `${BACKEN_URL}/workflow/execute/${workFlowId}`
-      );
+      const response = await axios.post(`${BACKEND_URL}/workflow/execute/${workFlowId}`);
       if (response.status !== 200) {
         toast.error("Execution Failed");
         return;
       }
-      toast.success("Execution Successfull");
+      toast.success("Execution Successful");
     } catch {
       toast.error("Execution Failed");
+    } finally {
+      setIsRunning(false);
     }
   }, [workFlowId, clearNodeStatuses]);
 
-  const nodeTypes: NodeTypes = {
+  const nodeTypes: NodeTypes = useMemo(() => ({
     manualNode: (props) => (
       <ManualNode {...props} nodeStatus={getNodeStatus(props.data.id)} />
     ),
@@ -103,17 +101,16 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
     aiNode: (props) => (
       <AiNode {...props} nodeStatus={getNodeStatus(props.data.id)} />
     ),
-  };
+  }), [getNodeStatus]);
 
-  const { mutate } = useMutation({
-    mutationFn: () => {
+  const { mutate: saveMutate } = useMutation({
+    mutationFn: async () => {
       const nodesData = embeddNodeData(nodesRef.current);
-      // filter dangling edges before save
       const cleanedEdges = filterEdgesForExistingNodes(
         edgesRef.current,
         nodesRef.current
       );
-      return saveWorkflow(workFlowId, nodesData, cleanedEdges);
+      return saveWorkflow(workFlowId, nodesData, cleanedEdges, workflowName);
     },
     onSuccess: () => {
       setIsSaving(false);
@@ -125,15 +122,31 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
     },
   });
 
-  // Update the ref whenever handleExecute changes
+  const { mutate: renameMutate } = useMutation({
+    mutationFn: async (name: string) => {
+      return renameWorkflow(workFlowId, name);
+    },
+    onSuccess: () => {
+      setIsRenaming(false);
+      setShowSettings(false);
+      toast.success("Workflow renamed successfully");
+    },
+    onError: () => {
+      setIsRenaming(false);
+      toast.error("Failed to rename workflow");
+    },
+  });
+
   useEffect(() => {
     handleExecuteRef.current = handleExecute;
   }, [handleExecute]);
 
-  // Load workflow data on component mount
   useEffect(() => {
     getWorkflow(workFlowId)
       .then(({ nodesData }) => {
+        if (nodesData?.name) {
+          setWorkflowName(nodesData.name);
+        }
         if (nodesData?.nodes?.length) {
           const enhancedNodes = nodesData.nodes.map((node: Node) => ({
             ...node,
@@ -174,7 +187,6 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
     setEdges,
   ]);
 
-  // Sync refs with state
   useEffect(() => {
     nodesRef.current = nodes;
   }, [nodes]);
@@ -215,37 +227,16 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
     [setEdges]
   );
 
-  // const handleNodesChange = useCallback(
-  //        //@ts-ignore
-  // 	(changes: any) => {
-  // 		onNodesChange(changes);
-  // 		if (!isInitializingRef.current) {
-  // 			const hasMeaningful = Array.isArray(changes)
-  // 				? changes.some((c) => c?.type && c.type !== "select")
-  // 				: true;
-  // 		}
-  // 	},
-  // 	[onNodesChange],
-  // );
-  //
-  // const handleEdgesChange = useCallback(
-  //        //@ts-ignore
-  // 	(changes: any) => {
-  // 		onEdgesChange(changes);
-  // 		if (!isInitializingRef.current) {
-  // 			const hasMeaningful = Array.isArray(changes)
-  // 				? changes.some((c) => c?.type && c.type !== "select")
-  // 				: true;
-  // 			if (hasMeaningful) setIsSaved(false);
-  // 		}
-  // 	},
-  // 	[onEdgesChange],
-  // );
-
   const handleSaveWorkflow = useCallback(() => {
     setIsSaving(true);
-    mutate();
-  }, [mutate]);
+    saveMutate();
+  }, [saveMutate]);
+
+  const handleRenameWorkflow = useCallback((e: React.FormEvent) => {
+    e.preventDefault();
+    setIsRenaming(true);
+    renameMutate(workflowName);
+  }, [renameMutate, workflowName]);
 
   if (loading) {
     return (
@@ -256,44 +247,128 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
   }
 
   return (
-    <div className="w-screen h-screen">
-      <ReactFlow
-        style={{ height: "90%" }}
-        minZoom={0.8}
-        fitView={false}
-        deleteKeyCode={null}
-        nodeTypes={nodeTypes}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        nodes={nodes}
-        edges={edges}
-        defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-      >
-        <Controls className="text-black" position="top-left" />
-        <Background gap={10} size={0.5} bgColor="#1e1e1e" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 cursor-pointer">
-          {nodes.length === 0 && <PlaceholderNode />}
-        </div>
+    <div className="flex h-screen">
+      <NodeSheet
+        isOpen={true}
+        openSheet={() => {}}
+        closeSheet={() => {}}
+        addNewNode={handleAddNode}
+      />
+      
+      <div className="flex-1 ml-72 relative">
+        <ReactFlow
+          style={{ height: "100%" }}
+          minZoom={0.8}
+          fitView={false}
+          deleteKeyCode={null}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          nodes={nodes}
+          edges={edges}
+          defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+        >
+          <div className="absolute bottom-4 right-4 z-10 flex flex-col gap-2">
+            <Controls
+              showInteractive={false}
+              position="bottom-right"
+              style={{ position: 'relative', marginBottom: 0 }}
+              className="!flex !flex-row"
+            />
+            <MiniMap
+              position="bottom-right"
+              style={{ position: 'relative' }}
+              nodeColor="#ff6d5a"
+              maskColor="rgba(0, 0, 0, 0.1)"
+            />
+          </div>
+          <Background gap={10} size={0.5} />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 cursor-pointer">
+            {nodes.length === 0 && <PlaceholderNode />}
+          </div>
 
-        {nodes.length > 0 && edges.length > 0 && (
-          <Button
-            className="z-10 absolute left-1/2 top-10 -translate-x-1/2"
-            variant={"default"}
-            onClick={handleSaveWorkflow}
-            disabled={isSaving}
-          >
-            {isSaving ? "Saving..." : "Save Workflow"}
-          </Button>
-        )}
+          {nodes.length > 0 && (
+            <div className="z-10 absolute left-1/2 top-10 -translate-x-1/2 flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleSaveWorkflow}
+                disabled={isSaving}
+                className="gap-2"
+              >
+                {isSaving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {isSaving ? "Saving..." : "Save"}
+              </Button>
+              <Button
+                variant="default"
+                onClick={handleExecute}
+                disabled={isRunning}
+                className="gap-2"
+              >
+                {isRunning ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4" />
+                )}
+                {isRunning ? "Running..." : "Run"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowSettings(!showSettings)}
+              >
+                <Settings2 className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
 
-        <NodeSheet
-          closeSheet={closeSheet}
-          isOpen={isOpen}
-          openSheet={openSheet}
-          addNewNode={handleAddNode}
-        />
-      </ReactFlow>
+          {showSettings && (
+            <Card className="absolute top-16 right-4 z-20 w-72 shadow-lg">
+              <CardHeader>
+                <CardTitle>Workflow Settings</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleRenameWorkflow} className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="workflowName">Workflow Name</Label>
+                    <Input
+                      id="workflowName"
+                      value={workflowName}
+                      onChange={(e) => setWorkflowName(e.target.value)}
+                      placeholder="Enter workflow name"
+                      required
+                      disabled={isRenaming}
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setShowSettings(false);
+                        setIsRenaming(false);
+                      }}
+                      disabled={isRenaming}
+                    >
+                      Cancel
+                    </Button>
+                    <Button type="submit" variant="default" disabled={isRenaming}>
+                      {isRenaming ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        "Rename"
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+        </ReactFlow>
+      </div>
     </div>
   );
 }

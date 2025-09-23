@@ -1,4 +1,35 @@
-export const nodeConfigs = {
+export type FormField = {
+  label: string;
+  name: string;
+  type: string;
+  placeholder: string;
+  required?: boolean;
+};
+
+export type CredentialField = {
+  label: string;
+  name: string;
+  type: string;
+  placeholder?: string;
+  required?: boolean;
+};
+
+export type NodeMode = {
+  value: string;
+  label: string;
+  producesOutput?: boolean;
+};
+
+export type NodeConfig = {
+  label: string;
+  variant: string;
+  description?: string;
+  credentials: CredentialField[];
+  formFields: FormField[];
+  modes: NodeMode[];
+};
+
+export const nodeConfigs: Record<string, NodeConfig> = {
   manual: {
     label: "Manual Trigger",
     variant: "manualNode",
@@ -36,7 +67,7 @@ export const nodeConfigs = {
     ],
     modes: [
       { value: "send", label: "Send Message", producesOutput: false },
-      { value: "listen", label: "Reviece Messages", producesOutput: true },
+      { value: "listen", label: "Receive Messages", producesOutput: true },
     ],
   },
   gmail: {

@@ -1,5 +1,6 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "worker",
@@ -11,6 +12,7 @@
         "axios": "^1.12.2",
         "redis": "^5.8.2",
         "resend": "^6.1.0",
+        "zod": "^3.23.8",
       },
       "devDependencies": {
         "@types/axios": "^0.14.4",

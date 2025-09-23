@@ -4,14 +4,15 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useCredentialStore } from "@/store/credentials";
 import { Button } from "./ui/button";
+import { Label } from "./ui/label";
+import { Input } from "./ui/input";
+import type { CredentialField } from "@/lib/nodes";
 
 type CredentialModalProps = {
 	open: boolean;
 	service: string;
 	onOpenChange: (val: boolean) => void;
-	credentialFields:
-		| { name: string; type: string; label: string; required: boolean }[]
-		| [];
+	credentialFields: CredentialField[];
 };
 
 export const CredentialModal = ({
@@ -38,7 +39,7 @@ export const CredentialModal = ({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:w-full sm:min-h-[60vh] sm:max-h-[85vh] sm:max-w-6xl">
+			<DialogContent className="sm:max-w-md">
 				<VisuallyHidden>
 					<DialogTitle></DialogTitle>
 				</VisuallyHidden>
@@ -55,15 +56,15 @@ export const CredentialModal = ({
 					</div>
 					{credentialFields.map((f,i) => (
 						<div key={i} className="flex flex-col gap-2">
-							<label className="text-foreground" htmlFor="">
-								{f.label}:
-							</label>
-							<input
-								key={f.name}
+							<Label htmlFor={f.name}>
+								{f.label}
+								{f.required && <span className="text-destructive ml-1">*</span>}
+							</Label>
+							<Input
 								type={f.type}
 								name={f.name}
-								required={f.required}
-								className="border bg-card text-foreground placeholder-muted-foreground rounded-lg px-3 py-2 focus:ring-2 focus:ring-ring focus:outline-none shadow-sm"
+								required={f.required ?? false}
+								placeholder={f.placeholder}
 							/>
 						</div>
 					))}

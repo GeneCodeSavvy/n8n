@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
@@ -14,17 +11,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-
-model WorkFlows{
-  id        String @id
+model WorkFlows {
+  id        String   @id
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   nodes     Json
   edges     Json
 }
 
 model Credentials {
-  id        String  @id @default(uuid())
-  workFlowId String @unique
+  id          String   @id @default(uuid())
+  workFlowId  String   @unique
   credentials Json
+  name        String   @default("")
+  service     String   @default("")
+  createdAt   DateTime @default(now())
 
   @@index([workFlowId])
+}
+
+model Executions {
+  id          String   @id @default(uuid())
+  workflowId  String
+  nodeId      String
+  status      String
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  error       String?
+
+  @@index([workflowId])
 }

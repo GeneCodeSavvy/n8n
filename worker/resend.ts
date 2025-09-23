@@ -14,9 +14,9 @@ export const SendMail = async ({ to, subject, body, key }: SendMailProps) => {
     throw new Error("Unable to initialize RESEND");
   }
   await resend.emails.send({
-    from: "x8x@woksh.com",
+    from: "onboarding@resend.dev",
     to,
-    subject: subject || "Powered by x8x",
+    subject: subject || "Powered by n8n",
     html: body,
   });
 };

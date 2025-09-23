@@ -1,16 +1,21 @@
 import z from "zod";
 
-const infoItem = z.object({
-  name: z.string(),
-  value: z.string(),
-});
-
-export const credentialsSchema = z.object({
+export const createCredentialSchema = z.object({
+  name: z.string().min(1).max(100),
+  workflowId: z.string(),
   service: z.string(),
-  info: z.union([infoItem, z.array(infoItem)]),
+  credentials: z.array(z.object({
+    name: z.string(),
+    value: z.string(),
+  })),
 });
 
-export const saveCredentialSchema = z.object({
-  workflowid: z.string(),
-  credentials: z.array(credentialsSchema),
+export const updateCredentialSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+});
+
+export const saveCredentialSchema = updateCredentialSchema;
+
+export const listExecutionsSchema = z.object({
+  limit: z.coerce.number().min(1).max(100).optional().default(50),
 });

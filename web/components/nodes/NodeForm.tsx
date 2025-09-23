@@ -1,6 +1,6 @@
 "use client";
 
-import { nodeConfigs } from "@/lib/nodes";
+import { nodeConfigs, type CredentialField } from "@/lib/nodes";
 import {
   Select,
   SelectContent,
@@ -16,6 +16,10 @@ import { useNodeDataStore } from "@/store/nodedata";
 import { Loader } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
+import { Label } from "../ui/label";
+import { Input } from "../ui/input";
+import { Badge } from "../ui/badge";
+import { cn } from "@/lib/utils";
 
 export default function NodeForm({
   type,
@@ -30,16 +34,17 @@ export default function NodeForm({
   const { addNodeData, getNodeData } = useNodeDataStore();
   const [submitting, setSubmitting] = useState(false);
   const savedData = getNodeData(nodeId);
-  const selectedMode = useState("send");
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [selectedCredentials, setSelectedCredentials] = useState("");
   const availableTools = ["telegram", "gmail"];
-  const [dymanicCredentialFiels, setDynamicCredentialFields] = useState<
-    { label: string; name: string; type: string; required: boolean }[]
-  >([]);
+  const [dynamicCredentialFields, setDynamicCredentialFields] = useState<CredentialField[]>([]);
+
   const handleToolSelection = (tool: string) => {
     const reqCred = nodeConfigs[tool as keyof typeof nodeConfigs].credentials;
     setDynamicCredentialFields((prev) => {
+      if (selectedTools.includes(tool)) {
+        return prev.filter((f) => !reqCred.find((r) => r.name === f.name));
+      }
       return [...prev, ...reqCred];
     });
     setSelectedTools((prev) => {
@@ -50,22 +55,19 @@ export default function NodeForm({
       }
     });
   };
+
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     setSubmitting(true);
     e.preventDefault();
     if (selectedTools.includes("telegram") && !selectedCredentials) {
-      toast.error("Please select credentials when using Telegram tool", {
-        classNames: {
-          toast: "",
-        },
-      });
+      toast.error("Please select credentials when using Telegram tool");
       setSubmitting(false);
       return;
     }
     const formData = new FormData(e.currentTarget);
     const nodeFormData = config.formFields.map((f) => ({
       name: f.name,
-      value: formData.get(f.name) as string,
+      value: (formData.get(f.name) as string) ?? "",
     }));
     const selectedMode = formData.get("mode");
 
@@ -93,7 +95,6 @@ export default function NodeForm({
         value: JSON.stringify(selectedTools),
       });
 
-      // Add chat ID if telegram is selected
       if (selectedTools.includes("telegram")) {
         finalData.push({
           name: "chatId",
@@ -101,65 +102,52 @@ export default function NodeForm({
         });
       }
     }
-    //adds to the zustand
-    console.log(finalData);
+
     addNodeData({
       nodeId,
       data: finalData,
     });
     setTimeout(() => {
       setSubmitting(false);
-      toast.success("Configuration Saved", {
-        classNames: {
-          toast: "",
-        },
-      });
-    }, 1000);
+      toast.success("Configuration saved");
+    }, 500);
   };
 
   if (!config) return <p>Unknown node type</p>;
 
   return (
     <div className="h-full">
-      <form onSubmit={handleSubmit} className="flex h-full flex-col gap-4">
-        <h1 className="text-3xl font-semibold text-foreground mb-2 flex gap-2 items-center">
+      <form onSubmit={handleSubmit} className="flex h-full flex-col gap-5">
+        <div className="flex items-center gap-3 pb-2 border-b">
           <Image
             src={`/icons/${type}.svg`}
             alt={config.label}
-            width={16}
-            height={16}
-            // className="w-8 h-8"
+            width={24}
+            height={24}
           />
-          {config.label} Configuration
-        </h1>
+          <h2 className="text-xl font-semibold text-foreground">
+            {config.label}
+          </h2>
+          <Badge variant="secondary" className="ml-auto">
+            {type}
+          </Badge>
+        </div>
 
-        <div>
-          <label htmlFor="credentials" className="text-foreground">
-            Credentials:
-          </label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="credentials">Credentials</Label>
           <Select
-            defaultValue={
-              //savedData?.nodeId === nodeId ? savedData.data.at(-1)?.value : ""
-              selectedCredentials
-            }
+            defaultValue={selectedCredentials}
             name="credentials"
-            //	onValueChange={(value) => {
-            //		if (value === "__add_new__") {
-            //			setCredentialModal(true);
-            //			return;
-            //		}
-            //		setSelectedCredentials(value)
-            //	}}
             onValueChange={(value) => {
               setSelectedCredentials(value);
             }}
           >
-            <SelectTrigger className="w-[220px]">
-              <SelectValue placeholder="Select Credentials" />
+            <SelectTrigger>
+              <SelectValue placeholder="Select credentials" />
             </SelectTrigger>
             <SelectContent>
               <div
-                className="cursor-pointer px-2 py-1 text-base font-medium hover:bg-accent-foreground/20 rounded-md"
+                className="cursor-pointer px-2 py-1.5 text-sm font-medium hover:bg-accent rounded-sm"
                 onClick={() => setCredentialModal(true)}
               >
                 + Add Credentials
@@ -168,7 +156,7 @@ export default function NodeForm({
                 <SelectItem
                   key={i}
                   value={c.service}
-                  className="cursor-pointer text-base"
+                  className="cursor-pointer"
                 >
                   {c.service}-{i + 1}
                 </SelectItem>
@@ -177,12 +165,12 @@ export default function NodeForm({
           </Select>
         </div>
 
-        {config.modes && (
+        {config.modes && config.modes.length > 0 && (
           <div className="flex flex-col gap-2">
-            <label className="text-foreground">Mode</label>
-            <Select name="mode">
+            <Label htmlFor="mode">Mode</Label>
+            <Select name="mode" defaultValue={config.modes[0].value}>
               <SelectTrigger>
-                <SelectValue placeholder="Tool Mode" />
+                <SelectValue placeholder="Select mode" />
               </SelectTrigger>
               <SelectContent>
                 {config.modes.map((m) => (
@@ -196,77 +184,78 @@ export default function NodeForm({
         )}
 
         {type === "ai" && (
-          <div>
-            <label className="text-foreground mb-2 block">Tools:</label>
+          <div className="flex flex-col gap-2">
+            <Label>Tools</Label>
             <div className="flex flex-wrap gap-2">
               {availableTools.map((tool) => (
                 <button
                   key={tool}
                   type="button"
                   onClick={() => handleToolSelection(tool)}
-                  className={`px-3 py-1 rounded-lg border transition-colors ${
+                  className={cn(
+                    "px-3 py-1.5 rounded-md border text-sm font-medium transition-all",
                     selectedTools.includes(tool)
                       ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-card text-foreground border-border hover:bg-muted"
-                  }`}
+                      : "bg-background border-input hover:bg-accent hover:text-accent-foreground"
+                  )}
                 >
                   {tool}
                 </button>
               ))}
             </div>
-            <p className="text-sm text-muted-foreground mt-1">
-              Selected: {selectedTools.join(", ") || "None"}
-            </p>
+            {selectedTools.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Selected: {selectedTools.join(", ")}
+              </p>
+            )}
           </div>
         )}
 
-        {/* Telegram Chat ID field - only show if telegram is selected */}
         {type === "ai" && selectedTools.includes("telegram") && (
           <div className="flex flex-col gap-2">
-            <label className="text-foreground" htmlFor="chatId">
-              Telegram Chat ID:
-            </label>
-            <input
+            <Label htmlFor="chatId">Telegram Chat ID</Label>
+            <Input
               type="text"
               name="chatId"
               placeholder="Enter Telegram Chat ID"
               required
-              className="border bg-card text-foreground placeholder-muted-foreground rounded-lg px-3 py-2 focus:ring-2 focus:ring-ring focus:outline-none shadow-sm"
             />
           </div>
         )}
 
-        {/* Dynamic Fields */}
         {config.formFields.map((field, i) => (
           <div key={i} className="flex flex-col gap-2">
-            <label className="text-foreground" htmlFor={field.label}>
-              {field.label}:
-            </label>
-            <input
-              key={field.name}
+            <Label htmlFor={field.name}>
+              {field.label}
+              {field.required && (
+                <span className="text-destructive ml-1">*</span>
+              )}
+            </Label>
+            <Input
               type={field.type}
               name={field.name}
               defaultValue={
-                savedData?.data.length !== 0 ? savedData?.data[i].value : ""
+                savedData?.data?.length ? (savedData.data[i]?.value ?? "") : ""
               }
               placeholder={field.placeholder}
-              className="border bg-card text-foreground placeholder-muted-foreground rounded-lg px-3 py-2 focus:ring-2 focus:ring-ring focus:outline-none shadow-sm"
+              required={field.required ?? false}
             />
           </div>
         ))}
+
         <Button
-          className="w-fit"
-          variant={"default"}
+          className="w-full mt-auto"
+          variant="default"
           type="submit"
           disabled={submitting}
-          id="submit_btn"
         >
           {submitting ? (
             <div className="flex items-center gap-2">
-              <Loader className="animate-spin" /> Submiting
+              <Loader className="h-4 w-4 animate-spin" />
+              Saving...
             </div>
           ) : (
-            "Submit"
+            "Save Configuration"
           )}
         </Button>
       </form>
@@ -277,12 +266,8 @@ export default function NodeForm({
           open={credentialModal}
           credentialFields={
             type === "ai"
-              ? dymanicCredentialFiels
-                ? dymanicCredentialFiels
-                : []
-              : config.credentials
-              ? config.credentials
-              : []
+              ? dynamicCredentialFields || []
+              : config.credentials || []
           }
           onOpenChange={setCredentialModal}
         />

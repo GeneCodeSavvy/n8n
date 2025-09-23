@@ -1,4 +1,4 @@
-import type { RedisClient } from "./index.ts";
+import type { RedisClient } from "./types.ts";
 
 export const setOutput = async (
   redis: RedisClient,

@@ -1,4 +1,10 @@
-import type { RedisClient } from ".";
+import type { RedisClientType } from "redis";
+
+export type RedisClient = RedisClientType;
+
+export type ExecEdge = { source: string; target: string };
+
+export type Workflow = { id: string; nodes: ExecNode[]; edges: ExecEdge[] };
 
 export type SendMailProps = {
   to: string;

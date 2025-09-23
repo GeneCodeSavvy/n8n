@@ -22,7 +22,7 @@ export const SendMail = async ({ to, subject, body, key }: SendMailProps) => {
   await resend.emails.send({
     from: "onboarding@resend.dev",
     to,
-    subject: subject || "Powered by x8x",
+    subject: subject || "Powered by n8n",
     html: body,
   });
 };

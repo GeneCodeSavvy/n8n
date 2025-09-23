@@ -1,9 +1,30 @@
 import { createClient } from "redis";
 import { ExecNodeFunction } from "./exec";
-import { publishUpdates } from "./redis";
+import { publishUpdates, setOutput } from "./redis";
+import type { RedisClient } from "./types";
 
 const redis = createClient();
 redis.connect();
+
+const processNodeExecution = async (
+  redis: RedisClient,
+  workflowId: string,
+  nodeId: string,
+  success: boolean,
+  error?: string
+) => {
+  const status = success ? "completed" : "error";
+  
+  await publishUpdates(redis, workflowId, nodeId, status);
+  
+  await redis.publish(
+    `execution-results:${workflowId}`,
+    JSON.stringify({ nodeId, success, status, error })
+  );
+  
+  console.log(`[${workflowId}] Node ${nodeId} execution ${status}`);
+};
+
 redis.on("connect", async () => {
   console.log("---Worker started--------");
   while (true) {
@@ -18,23 +39,19 @@ redis.on("connect", async () => {
       console.error("Invalid JSON task:", rawData, err);
       continue;
     }
-    const successfull = await ExecNodeFunction({ redis, node: parseData });
-    if (successfull) {
-      await publishUpdates(
-        redis,
-        parseData.workflowId,
-        parseData.nodeId,
-        "completed"
-      );
-    } else {
-      await publishUpdates(
-        redis,
-        parseData.workflowId,
-        parseData.nodeId,
-        "error"
-      );
+
+    const { workflowId, nodeId } = parseData;
+
+    try {
+      const successfull = await ExecNodeFunction({ redis, node: parseData });
+
+      await processNodeExecution(redis, workflowId, nodeId, successfull);
+
+      await new Promise((r) => setTimeout(r, 1500));
+    } catch (err) {
+      console.error("Error processing node execution:", err);
+
+      await processNodeExecution(redis, workflowId, nodeId, false, err?.toString?.());
     }
-    await new Promise((r) => setTimeout(r, 1500));
   }
 });
-export type RedisClient = typeof redis;

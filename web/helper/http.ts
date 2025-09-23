@@ -2,26 +2,28 @@ import { Edge, Node } from "@xyflow/react";
 import axios from "axios";
 import { embeddNodeData } from "./embeddFormData";
 import { useCredentialStore } from "@/store/credentials";
-import { BACKEN_URL } from "@/costant";
+import { BACKEND_URL } from "@/constant";
 
 export const saveWorkflow = async (
   workFlowId: string,
   nodes: Node[],
-  edges: Edge[]
+  edges: Edge[],
+  name?: string
 ) => {
   try {
     const finalNodes = embeddNodeData(nodes);
     const credentials = useCredentialStore.getState().credentials;
     const body = {
       id: workFlowId,
+      name,
       nodes: finalNodes,
       edges,
     };
     const response = await axios.post(
-            `${BACKEN_URL}/workflow/save`,
-      body
+            `${BACKEND_URL}/workflows/${workFlowId}`,
+            body
     );
-    await axios.post(`${BACKEN_URL}/credentials/new`, {
+    await axios.post(`${BACKEND_URL}/credentials/new`, {
       workflowid: workFlowId,
       credentials,
     });
@@ -33,23 +35,37 @@ export const saveWorkflow = async (
   }
 };
 
+export const renameWorkflow = async (workFlowId: string, name: string) => {
+  try {
+    const response = await axios.put(
+      `${BACKEND_URL}/workflows/${workFlowId}/name`,
+      { name }
+    );
+    const data = await response.data;
+    return data.message;
+  } catch (e) {
+    console.log(e);
+    throw new Error("Failed to rename workflow");
+  }
+};
+
 export const getWorkflow = async (workflowid: string) => {
   try {
     const response = await axios.get(
-      `${BACKEN_URL}/workflow/${workflowid}`
+      `${BACKEND_URL}/workflow/${workflowid}`
     );
     const nodesData = await response.data;
     const credentialData = await getCredentials(workflowid);
     return { nodesData, credentialData };
   } catch (e) {
     console.log(e);
-    throw new Error();
+    throw new Error("Failed to fetch workflow");
   }
 };
 
 const getCredentials = async (workflowid: string) => {
   try {
-    const response = await axios.get(`${BACKEN_URL}/credentials`, {
+    const response = await axios.get(`${BACKEND_URL}/credentials`, {
       params: {
         workflowid,
       },

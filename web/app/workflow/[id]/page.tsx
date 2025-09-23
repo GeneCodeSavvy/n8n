@@ -1,8 +1,7 @@
 import { WorkFlowEditor } from "@/components/WorkFlowEditor";
 
-export default async function Page({ params }: { params: { id: string } }) {
-  const workFlowId = (await params).id;
-  console.log(workFlowId);
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
 
-  return <WorkFlowEditor workFlowId={workFlowId} />;
+  return <WorkFlowEditor workFlowId={id} />;
 }
