@@ -36,7 +36,9 @@ export default function NodeForm({
   const savedData = getNodeData(nodeId);
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [selectedCredentials, setSelectedCredentials] = useState("");
-  const availableTools = ["telegram", "gmail"];
+  const availableTools = Object.keys(nodeConfigs).filter(
+    (k) => k !== "manual" && k !== "ai"
+  );
   const [dynamicCredentialFields, setDynamicCredentialFields] = useState<CredentialField[]>([]);
 
   const handleToolSelection = (tool: string) => {
@@ -102,7 +104,7 @@ export default function NodeForm({
         });
       }
     }
-
+    //adds to the zustand
     addNodeData({
       nodeId,
       data: finalData,
@@ -235,7 +237,7 @@ export default function NodeForm({
               type={field.type}
               name={field.name}
               defaultValue={
-                savedData?.data?.length ? (savedData.data[i]?.value ?? "") : ""
+                savedData?.data?.find((d) => d.name === field.name)?.value ?? ""
               }
               placeholder={field.placeholder}
               required={field.required ?? false}

@@ -7,10 +7,7 @@ import { NodeLibrary } from "./NodesLibrary";
 export const NodeSheet = ({
   addNewNode,
 }: {
-  isOpen: boolean;
-  openSheet: () => void;
   addNewNode: (data: newNodeParams) => void;
-  closeSheet: () => void;
 }) => {
   return (
     <aside className="fixed left-0 top-0 h-screen w-72 bg-card border-r border-border z-20 flex flex-col">

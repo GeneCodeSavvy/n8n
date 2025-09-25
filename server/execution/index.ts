@@ -1,10 +1,6 @@
-import { createClient } from "redis";
 import type { ExecEdge, ExecNode } from "../helper/serializenodes";
 import { db } from "../prisma/db";
-import { publishUpdates, setOutput } from "./redis";
-
-const redis = createClient();
-await redis.connect();
+import { redis } from "./redis";
 
 export type Workflow = { id: string; nodes: ExecNode[]; edges: ExecEdge[] };
 
@@ -114,21 +110,24 @@ export class WorkFlowExecutor {
 
   async processNodeExecution(nodeId: string, success: boolean, error?: string) {
     const status = success ? "completed" : "error";
-    
+
     await this.updateExecutionRecord(nodeId, status, error);
 
-    await publishUpdates(
-      redis,
-      this.workflowId,
-      nodeId,
-      status
+    await redis.publish(
+      `updates:${this.workflowId}`,
+      JSON.stringify({ nodeId, status })
     );
 
     if (success) {
       const node = this.nodeMap.get(nodeId);
       if (node) {
         const output = node.data.formData ?? {};
-        await setOutput(redis, nodeId, output);
+        const key = `output:nodeId:${nodeId}`;
+        try {
+          await redis.set(key, JSON.stringify(output), { EX: 120 });
+        } catch (e) {
+          console.error(e);
+        }
       }
     }
   }

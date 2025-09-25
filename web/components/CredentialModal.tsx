@@ -26,7 +26,6 @@ export const CredentialModal = ({
 	const saveCredentials = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		const formData = new FormData(e.currentTarget);
-		console.log(e.currentTarget);
 		const credentials = credentialFields.map((f) => ({
 			name: f.name,
 			value: formData.get(f.name) as string,
@@ -41,7 +40,7 @@ export const CredentialModal = ({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="sm:max-w-md">
 				<VisuallyHidden>
-					<DialogTitle></DialogTitle>
+					<DialogTitle>Add Credentials for {service}</DialogTitle>
 				</VisuallyHidden>
 				<form
 					onSubmit={saveCredentials}

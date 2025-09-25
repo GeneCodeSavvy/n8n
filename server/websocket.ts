@@ -1,15 +1,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { IncomingMessage } from "http";
 import { createClient } from "redis";
-
-export interface NodeStatusUpdate {
-  workflowId: string;
-  nodeId: string;
-  status: "processing" | "completed" | "error";
-  timestamp: number;
-  error?: string;
-  result?: any;
-}
+import { db } from "./prisma/db";
 
 class WebSocketManager {
   private wss: WebSocketServer;
@@ -62,6 +54,21 @@ class WebSocketManager {
                   `Sent update to frontend for node ${parsed.nodeId}: ${parsed.status}`
                 );
               }
+
+              // Update execution record status in DB only on terminal states
+              if (parsed.status === "completed" || parsed.status === "error") {
+                db.executions
+                  .updateMany({
+                    where: { workflowId, status: "running" },
+                    data: {
+                      status: parsed.status,
+                      completedAt: new Date(),
+                    },
+                  })
+                  .catch((err: unknown) => {
+                    console.error("Failed to update execution status:", err);
+                  });
+              }
             } catch (parseError) {
               console.error("Error parsing Redis message:", parseError);
             }
@@ -99,34 +106,6 @@ class WebSocketManager {
         }
       });
     });
-  }
-
-  // Keep this method for direct broadcasting (bypassing Redis)
-  public broadcastNodeStatus(update: NodeStatusUpdate) {
-    const client = this.clients.get(update.workflowId);
-    if (client && client.readyState === WebSocket.OPEN) {
-      client.send(JSON.stringify(update));
-      console.log(
-        `Direct broadcast - status for node ${update.nodeId}: ${update.status}`
-      );
-    } else {
-      console.log(
-        `No client found or connection closed for workflow: ${update.workflowId}`
-      );
-    }
-  }
-
-  public broadcastToWorkflow(workflowId: string, message: any) {
-    const client = this.clients.get(workflowId);
-    if (!client || client.readyState !== WebSocket.OPEN) {
-      console.log(`No client or connection closed for workflow: ${workflowId}`);
-      return;
-    }
-
-    const payload =
-      typeof message === "string" ? message : JSON.stringify(message);
-    client.send(payload);
-    console.log(`Direct broadcast to workflow ${workflowId}: ${payload}`);
   }
 
   // Clean up Redis connection

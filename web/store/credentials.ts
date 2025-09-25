@@ -4,10 +4,9 @@ import { create } from "zustand";
 type CredentialStore = {
   credentials: Credentials[] | [];
   addCredentials: (value: Credentials) => void;
-  getCredentials: (service: string) => void;
 };
 
-export const useCredentialStore = create<CredentialStore>((set, get) => ({
+export const useCredentialStore = create<CredentialStore>((set) => ({
   credentials: [],
   addCredentials: (value: Credentials) =>
     set((state) => {
@@ -23,6 +22,4 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
         credentials: [...state.credentials, value],
       };
     }),
-  // ({ ...c, credentials: [...c.credentials, value] })),
-  getCredentials: () => get().credentials,
 }));

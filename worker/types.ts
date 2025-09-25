@@ -47,3 +47,7 @@ export type DataConfig = {
     }[];
   };
 };
+
+export type TelegramContext = {
+  message: string;
+};

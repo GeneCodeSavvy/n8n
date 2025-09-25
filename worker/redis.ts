@@ -3,14 +3,14 @@ import type { RedisClient } from "./types.ts";
 export const setOutput = async (
   redis: RedisClient,
   nodeId: string,
-  data: any
+  data: unknown
 ) => {
   const key = `output:nodeId:${nodeId}`;
 
-  const seralizedOutput = JSON.stringify(data);
+  const serializedOutput = JSON.stringify(data);
   try {
     //can configure later
-    await redis.set(key, seralizedOutput, {
+    await redis.set(key, serializedOutput, {
       expiration: {
         type: "EX",
         value: 120,
@@ -18,7 +18,7 @@ export const setOutput = async (
     });
     console.log(`added output for node: ${nodeId}`);
   } catch (e) {
-    console.log(e);
+    console.error(e);
   }
 };
 
@@ -30,7 +30,7 @@ export const publishUpdates = async (
 ) => {
   await redis.publish(
     `updates:${workflowId}`,
-    JSON.stringify({ nodeId, status })
+    JSON.stringify({ nodeId, workflowId, status })
   );
 };
 
@@ -46,7 +46,7 @@ export const getContext = async (redis: RedisClient, nodes: string[]) => {
   try {
     rawOutputs = await redis.mGet(keys);
   } catch (e) {
-    console.log("error in getting outputs:", e);
+    console.error("error in getting outputs:", e);
     return [];
   }
 
@@ -59,7 +59,7 @@ export const getContext = async (redis: RedisClient, nodes: string[]) => {
       return JSON.parse(rawData);
     } catch (e) {
       const nodeId = nodes[index];
-      console.log(`error parsing context data for ${nodeId}`, e);
+      console.error(`error parsing context data for ${nodeId}`, e);
       return rawData;
     }
   });

@@ -9,16 +9,8 @@ type SendMailProps = {
 };
 
 export const SendMail = async ({ to, subject, body, key }: SendMailProps) => {
-  let resend;
-  if (key) {
-    resend = new Resend(key);
-  } else {
-    resend = new Resend(RESEND_KEY);
-  }
+  const resend = new Resend(key ?? RESEND_KEY);
 
-  if (!resend) {
-    throw new Error("Unable to initialize RESEND");
-  }
   await resend.emails.send({
     from: "onboarding@resend.dev",
     to,

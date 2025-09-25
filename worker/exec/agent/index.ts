@@ -14,10 +14,7 @@ const llm = new ChatGoogleGenerativeAI({
 });
 
 export async function RunAgent(inputData: DataConfig) {
-  try {
-    function getTools(
-      data: { info: { name: string; value: string }[]; service: string }[]
-    ) {
+  function getTools() {
       const telegram = tool(
         async ({ message }) => {
           await ExecTelegram({
@@ -27,10 +24,6 @@ export async function RunAgent(inputData: DataConfig) {
               { name: "message", value: message },
             ],
           });
-          //const creds = getToolCredentials("telegram", data);
-          //const botToken = creds.find(c => c.name === "botToken")?.value;
-          //console.log(`Telegram sending: "${message}" using token: ${botToken}`);
-          //return `Message "${message}" sent via Telegram using bot token: ${botToken}`;
         },
         {
           name: "TelegramTool",
@@ -41,8 +34,7 @@ export async function RunAgent(inputData: DataConfig) {
 
       const gmail = tool(
         async ({ to, message }) => {
-          //console.log(`Gmail is sending ${message} to: ${to}`)
-          await ExecGmail("1234", {
+              await ExecGmail("1234", {
             ...inputData.data,
             formData: [
               ...inputData.data.formData,
@@ -65,14 +57,12 @@ export async function RunAgent(inputData: DataConfig) {
 
       return [telegram, gmail];
     }
-    const tools = getTools(inputData.data.credentials);
-    const toolByName = Object.fromEntries(tools.map((t) => [t.name, t]));
+    const tools = getTools();
     const llmWithTools = llm.bindTools(tools);
 
     async function llmCall(state: typeof MessagesAnnotation.State) {
       //reads the state messages
       const result = await llmWithTools.invoke([...state.messages]);
-      //console.log(result.tool_calls);
       //adds to the state
       return {
         messages: [result],
@@ -115,26 +105,5 @@ export async function RunAgent(inputData: DataConfig) {
       },
     ];
     const result = await agent.invoke({ messages });
-    //console.log(result.messages);
-    //console.log("executed");
     if (!result.messages || result.messages.length === 0) return;
-    console.log("--------------INFORMATION ABOUT THE EXECUTION------- \n");
-    const firstMessage = result.messages[0];
-    console.log("User asked for: ", firstMessage?.content);
-    console.log("--------------TOOLS CALLED--------------------------");
-    const secondMessage = result.messages[1];
-    if (secondMessage && isAIMessage(secondMessage) && secondMessage.tool_calls) {
-      for (const toolCall of secondMessage.tool_calls) {
-        console.log(
-          `Agent called ${toolCall.name} and  send : ${toolCall.args.message} to ${toolCall.args.to} \n`
-        );
-        //console.log(toolCall)
-      }
-    }
-    console.log("--------------AGENT RESPONSE------------------------ \n");
-    const lastMessage = result.messages.at(-1);
-    console.log(`${lastMessage?.content}`);
-  } catch (e) {
-    console.log(e);
-  }
 }

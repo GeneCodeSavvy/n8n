@@ -11,8 +11,8 @@ interface ExecutionData {
   workflowId: string;
   nodeId: string;
   status: "running" | "completed" | "error";
-  startedAt: Date;
-  completedAt: Date | null;
+  startedAt: string;
+  completedAt: string | null;
   error: string | null;
 }
 
@@ -41,10 +41,6 @@ export default function ExecutionsPage() {
     fetchExecutions();
   }, [fetchExecutions]);
 
-  const handleRefresh = () => {
-    fetchExecutions();
-  };
-
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "running":
@@ -71,9 +67,9 @@ export default function ExecutionsPage() {
     }
   };
 
-  const getDuration = (startedAt: Date, completedAt: Date | null) => {
+  const getDuration = (startedAt: string | Date, completedAt: string | Date | null) => {
     if (!completedAt) return null;
-    const duration = completedAt.getTime() - startedAt.getTime();
+    const duration = new Date(completedAt).getTime() - new Date(startedAt).getTime();
     const seconds = Math.floor(duration / 1000);
     const minutes = Math.floor(seconds / 60);
     const hours = Math.floor(minutes / 60);
@@ -99,7 +95,7 @@ export default function ExecutionsPage() {
         <Button
           variant="outline"
           size="icon"
-          onClick={handleRefresh}
+          onClick={fetchExecutions}
           disabled={loading}
         >
           <RefreshCw className="h-4 w-4" />

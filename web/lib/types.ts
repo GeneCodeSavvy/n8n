@@ -16,5 +16,5 @@ export type newNodeParams = {
 
 export type Credentials = {
   service: string;
-  info: { name: string; value: string }[] | { name: string; value: string };
+  info: { name: string; value: string }[];
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
   Breadcrumb,
@@ -43,7 +44,7 @@ export default function DashboardLayout({
 }
 
 function DashboardBreadcrumb() {
-  const path = typeof window !== "undefined" ? window.location.pathname : "/dashboard";
+  const path = usePathname();
   const pageName = breadcrumbMap[path] || "Dashboard";
 
   return (
@@ -52,18 +53,17 @@ function DashboardBreadcrumb() {
         <BreadcrumbItem className="hidden md:block">
           <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
         </BreadcrumbItem>
-        {path !== "/dashboard" && (
+        {path === "/dashboard" ? (
+          <BreadcrumbItem>
+            <BreadcrumbPage>Workflows</BreadcrumbPage>
+          </BreadcrumbItem>
+        ) : (
           <>
             <BreadcrumbSeparator className="hidden md:block" />
             <BreadcrumbItem>
               <BreadcrumbPage>{pageName}</BreadcrumbPage>
             </BreadcrumbItem>
           </>
-        )}
-        {path === "/dashboard" && (
-          <BreadcrumbItem>
-            <BreadcrumbPage>Workflows</BreadcrumbPage>
-          </BreadcrumbItem>
         )}
       </BreadcrumbList>
     </Breadcrumb>

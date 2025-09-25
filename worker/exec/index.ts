@@ -8,8 +8,6 @@ export const ExecNodeFunction = async ({
 }: ExecuteFunctionProps) => {
   //get context
   const context = await getContext(redis, node.parents ?? []);
-  //context :  { nodeId : message}
-  console.log(context);
   const executor = execFunctions[node.type as keyof typeof execFunctions];
   try {
     await publishUpdates(redis, node.workflowId, node.nodeId, "processing");
@@ -33,7 +31,7 @@ export const ExecNodeFunction = async ({
     }
     return true;
   } catch (e) {
-    console.log(e);
+    console.error(e);
     await publishUpdates(redis, node.workflowId, node.nodeId, "error");
     return false;
   }

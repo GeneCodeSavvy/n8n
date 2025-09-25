@@ -8,10 +8,9 @@ import {
   type RawNode,
 } from "./helper/serializenodes";
 import { db } from "./prisma/db";
-import { saveCredentialSchema } from "./validations/credentials";
+import { createCredentialSchema } from "./validations/credentials";
 import { saveSchema } from "./validations/save";
 import { renameWorkflowSchema } from "./validations/save";
-import { createCredentialSchema, listExecutionsSchema } from "./validations/credentials";
 import WebSocketManager from "./websocket";
 
 const app = express();
@@ -50,31 +49,38 @@ app.get("/workflows", async (_, res) => {
 
 app.get("/workflow/:id", async (req, res) => {
   const workFlowId = req.params.id;
-  if (!workFlowId) res.status(400).json({ message: "WorkFlowId required" });
+  if (!workFlowId) {
+    res.status(400).json({ message: "WorkFlowId required" });
+    return;
+  }
 
-  const workFlowData = await db.workFlows.findFirst({
-    where: {
-      id: workFlowId,
-    },
-    select: {
-      id: true,
-      name: true,
-      createdAt: true,
-      updatedAt: true,
-      nodes: true,
-      edges: true,
-    },
-  });
-  console.log(workFlowData);
+  try {
+    const workFlowData = await db.workFlows.findFirst({
+      where: {
+        id: workFlowId,
+      },
+      select: {
+        nodes: true,
+        edges: true,
+      },
+    });
 
-  res.json(workFlowData);
+    if (!workFlowData) {
+      res.status(404).json({ message: "Workflow not found" });
+      return;
+    }
+    res.json(workFlowData);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
 });
 
 app.put("/workflows/:id/name", async (req, res) => {
   const { data, success, error } = renameWorkflowSchema.safeParse(req.body);
 
   if (!success) {
-    console.log(error);
+    console.error(error);
     res.status(400).json({ message: "bad request" });
     return;
   }
@@ -99,7 +105,7 @@ app.put("/workflows/:id", async (req, res) => {
   const { data, success, error } = saveSchema.safeParse(req.body);
 
   if (!success) {
-    console.log(error);
+    console.error(error);
     res.status(400).json({ message: "bad request" });
     return;
   }
@@ -135,7 +141,7 @@ app.post("/workflows/:id", async (req, res) => {
   const { data, success, error } = saveSchema.safeParse(req.body);
 
   if (!success) {
-    console.log(error);
+    console.error(error);
     res.status(400).json({ message: "bad request" });
     return;
   }
@@ -195,41 +201,69 @@ app.post("/workflow/execute/:id", async (req, res) => {
       edges: execEdges,
     });
     const startNodeId = execNodes.find((n) => n.type === "manual")?.id;
-    if (!startNodeId) throw new Error();
+    if (!startNodeId) throw new Error("No manual trigger node found in workflow");
     await executor.run(startNodeId);
     res.json({ message: "executed successfully" });
   } catch (e) {
-    console.log(e);
+    console.error(e);
     res.status(500).json({ message: "Internal server error" });
   }
 });
 
-app.get("/credentials", async (_, res) => {
+app.put("/workflow/save", async (req, res) => {
+  const { data, success, error } = saveSchema.safeParse(req.body);
+
+  if (!success) {
+    console.error(error);
+    res.status(402).json({ message: "bad request" });
+    return;
+  }
+
   try {
-    const credentials = await db.credentials.findMany({
-      select: {
-        id: true,
-        name: true,
-        service: true,
-        createdAt: true,
+    await db.workFlows.upsert({
+      where: {
+        id: data.id,
       },
-      orderBy: {
-        createdAt: "desc",
+      update: {
+        nodes: data.nodes,
+        edges: data.edges,
+      },
+      create: {
+        id: data.id,
+        nodes: data.nodes,
+        edges: data.edges,
       },
     });
+    res.json({ message: "Workflow saved successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
 
-    res.json(credentials);
-  } catch (error) {
-    console.error(error);
+app.delete("/workflows/:id", async (req, res) => {
+  const id = req.params.id;
+  if (!id) {
+    res.status(400).json({ message: "Workflow ID is required" });
+    return;
+  }
+  try {
+    await db.workFlows.delete({
+      where: { id },
+    });
+    res.json({ message: "Workflow deleted" });
+  } catch (e) {
+    console.error(e);
     res.status(500).json({ message: "Internal server error" });
   }
 });
 
 app.get("/credentials/:workflowId", async (req, res) => {
-  const workflowId = req.params.workflowId as string;
+  const workflowId = req.params.workflowId;
 
   if (!workflowId) {
-    return res.status(400).json({ message: "Workflow ID is required" });
+    res.status(400).json({ message: "Workflow ID is required" });
+    return;
   }
 
   try {
@@ -243,133 +277,54 @@ app.get("/credentials/:workflowId", async (req, res) => {
     });
 
     if (!credentials) {
-      return res.json([]);
+      res.json([]);
+      return;
     }
 
-    res.json(credentials);
+    res.json(credentials.credentials);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Internal server error" });
   }
 });
 
-app.post("/credentials", async (req, res) => {
+app.post("/credentials/new", async (req, res) => {
   const { data, success, error } = createCredentialSchema.safeParse(req.body);
 
   if (!success) {
-    console.log(error);
-    res.status(400).json({ message: "bad request" });
-    return;
-  }
-
-  try {
-    await db.credentials.create({
-      data: {
-        name: data.name,
-        workFlowId: data.workflowId,
-        service: data.service,
-        credentials: data.credentials,
-      },
-    });
-    res.json({ message: "Credential created successfully" });
-  } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Failed to create credential" });
-  }
-});
-
-app.post("/credentials/new", async (req, res) => {
-  const { workflowid, credentials } = req.body;
-
-  if (!workflowid) {
-    res.status(400).json({ message: "workflowid is required" });
+    res.status(402).json({ message: "bad request" });
     return;
   }
-
   try {
     await db.credentials.upsert({
       where: {
-        workFlowId: workflowid,
+        workFlowId: data.workflowid,
       },
       update: {
-        credentials: credentials,
+        credentials: data.credentials,
       },
       create: {
-        workFlowId: workflowid,
-        credentials: credentials,
-        name: "default",
-        service: "default",
+        workFlowId: data.workflowid,
+        credentials: data.credentials,
       },
     });
-    res.json({ message: "Credentials saved successfully" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to save credentials" });
+    res.json({ message: "credentials saved successfully" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
   }
 });
 
-app.put("/credentials/:id", async (req, res) => {
-  const { data, success, error } = saveCredentialSchema.safeParse(req.body);
-
-  if (!success) {
-    console.log(error);
-    res.status(400).json({ message: "bad request" });
-    return;
-  }
-
-  try {
-    await db.credentials.update({
-      where: {
-        id: req.params.id,
-      },
-      data: {
-        name: data.name,
-      },
-    });
-    res.json({ message: "Credential updated successfully" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to update credential" });
-  }
-});
-
-app.delete("/credentials/:id", async (req, res) => {
-  try {
-    await db.credentials.delete({
-      where: {
-        id: req.params.id,
-      },
-    });
-    res.json({ message: "Credential deleted successfully" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to delete credential" });
-  }
-});
-
-app.get("/executions", async (req, res) => {
-  const { data, success, error } = listExecutionsSchema.safeParse(req.query);
-
-  if (!success) {
-    console.log(error);
-    res.status(400).json({ message: "bad request" });
-    return;
-  }
-
-  const limit = data.limit;
-
+app.get("/executions", async (_, res) => {
   try {
     const executions = await db.executions.findMany({
-      orderBy: {
-        startedAt: "desc",
-      },
-      take: limit,
+      orderBy: { startedAt: "desc" },
     });
-
     res.json(executions);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to fetch executions" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
   }
 });
 
@@ -377,7 +332,8 @@ app.get("/executions/:workflowId", async (req, res) => {
   const workflowId = req.params.workflowId;
 
   if (!workflowId) {
-    return res.status(400).json({ message: "Workflow ID is required" });
+    res.status(400).json({ message: "Workflow ID is required" });
+    return;
   }
 
   try {

@@ -3,7 +3,7 @@ import { SendMail } from "../../resend";
 import { RunAgent } from "../agent";
 import { credConfig } from "../credConfig";
 import type { Credentials, DataConfig } from "../../types";
-import type { TelegramContext } from "../context";
+import type { TelegramContext } from "../../types";
 
 const getCreds = (
   tools: string[],
@@ -34,7 +34,6 @@ export const ExecTelegram = async (data: {
   }[];
   context?: TelegramContext;
 }) => {
-  console.log("reached exec telegram");
   try {
     const chatId = data.formData
       .find((field) => field.name === "chatId")
@@ -47,12 +46,7 @@ export const ExecTelegram = async (data: {
       throw new Error("ChatId and message are required");
     }
 
-    const { credentials } = data;
-    if (!data.credentials) {
-      throw new Error("Credentials not found");
-    }
-
-    const credentialsData = credentials as {
+    const credentialsData = data.credentials as {
       info: { name: string; value: string }[];
       service: string;
     }[];
@@ -82,7 +76,7 @@ export const ExecTelegram = async (data: {
 
     return true;
   } catch (e) {
-    console.log(e);
+    console.error(e);
     return false;
   }
 };
@@ -93,7 +87,6 @@ export const ListenTelegram = async (
     service: string;
   }[]
 ) => {
-  console.log("-----------LISTENING TO MESSAGES-------------");
   const telegramCreds = credentials.find((cred) => cred.service === "Telegram");
   const botToken = telegramCreds?.info
     .find((info) => info.name === "Bot Token")
@@ -135,14 +128,21 @@ export const ListenTelegram = async (
     });
   };
 
-  const message = await waitForMessage();
-  console.log(
-    `Received message from ${
-      message.from.username || message.from.first_name
-    }: ${message.text}`
-  );
-
-  return message.text as string;
+  let timerId: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timerId = setTimeout(
+      () => reject(new Error("Telegram listen timeout after 60s")),
+      60_000
+    );
+  });
+  try {
+    const message = await Promise.race([waitForMessage(), timeout]);
+    clearTimeout(timerId!);
+    return message.text as string;
+  } catch (e) {
+    clearTimeout(timerId!);
+    throw e;
+  }
 };
 
 export const ExecGmail = async (
@@ -166,13 +166,7 @@ export const ExecGmail = async (
   if (!recipientMail || !mailBody) {
     throw new Error("Recipient, subject, and body are required");
   }
-
-  const { credentials } = data;
-  if (!data.credentials) {
-    throw new Error("Credentials not found");
-  }
-
-  const credentialsData = credentials as {
+  const credentialsData = data.credentials as {
     info: { name: string; value: string }[];
     service: string;
   }[];
@@ -197,37 +191,30 @@ export const ExecAgentWrapper = async (data: {
     info: { name: string; value: string }[];
     service: string;
   }[];
-}) => {
-  try {
-    const rawTools = data.formData.find((d) => d.name === "tools")?.value;
-    const agentCreds =
-      data.credentials.find((c) => c.service === "Agent")?.info ?? [];
+}): Promise<boolean> => {
+  const rawTools = data.formData.find((d) => d.name === "tools")?.value; // "[\"telegram"\ , \"gmail"\]"
+  const agentCreds =
+    data.credentials.find((c) => c.service === "Agent")?.info ?? [];
 
-    const tools = JSON.parse(rawTools);
-    const credentials = getCreds(tools, agentCreds);
-
-    const filteredFormData = data.formData.filter(
-      (d) => d.name !== "tools"
-    ) as {
-      name: string;
-      value: string;
-    }[];
-    const agentPayload: DataConfig = {
-      tools: tools?.length !== 0 ? tools : [],
-      data: {
-        formData: filteredFormData,
-        credentials: [...credentials],
-      },
-    };
-
-    try {
-      await RunAgent(agentPayload);
-    } catch (e) {
-      console.log(e);
-    }
-    return true;
-  } catch (e) {
-    console.log(e);
-    return false;
+  if (typeof rawTools !== "string") {
+    throw new Error("tools field is missing or invalid");
   }
+  const tools = JSON.parse(rawTools);
+  const credentials = getCreds(tools, agentCreds);
+  const filteredFormData = data.formData.filter(
+    (d) => d.name !== "tools"
+  ) as {
+    name: string;
+    value: string;
+  }[];
+  //if (typeof tools === "string") return;
+  const agentPayload: DataConfig = {
+    tools: tools?.length !== 0 ? tools : [],
+    data: {
+      formData: filteredFormData,
+      credentials: [...credentials],
+    },
+  };
+  await RunAgent(agentPayload);
+  return true;
 };

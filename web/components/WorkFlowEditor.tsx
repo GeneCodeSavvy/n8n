@@ -78,7 +78,9 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
     setIsRunning(true);
     try {
       clearNodeStatuses();
-      const response = await axios.post(`${BACKEND_URL}/workflow/execute/${workFlowId}`);
+      const response = await axios.post(
+        `${BACKEND_URL}/workflow/execute/${workFlowId}`
+      );
       if (response.status !== 200) {
         toast.error("Execution Failed");
         return;
@@ -249,12 +251,9 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
   return (
     <div className="flex h-screen">
       <NodeSheet
-        isOpen={true}
-        openSheet={() => {}}
-        closeSheet={() => {}}
         addNewNode={handleAddNode}
       />
-      
+
       <div className="flex-1 ml-72 relative">
         <ReactFlow
           style={{ height: "100%" }}
