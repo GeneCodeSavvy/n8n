@@ -29,10 +29,9 @@ export class WorkFlowExecutor {
     const queue: { nodeId: string }[] = [];
     queue.push({ nodeId: startNodeId });
 
-    await this.createExecutionRecord(startNodeId, "running");
-
     while (queue.length > 0) {
       const { nodeId } = queue.shift()!;
+      await this.createExecutionRecord(nodeId, "running");
       await this.enqueueNodeExecution(nodeId);
 
       const children = this.childMap.get(nodeId) || [];
@@ -58,37 +57,33 @@ export class WorkFlowExecutor {
     }
   }
 
-  private async updateExecutionRecord(nodeId: string, status: string, error?: string) {
-    try {
-      await db.executions.updateMany({
-        where: {
-          workflowId: this.workflowId,
-          nodeId,
-        },
-        data: {
-          status,
-          completedAt: new Date(),
-          error,
-        },
-      });
-      console.log(`[${this.workflowId}] ✅ Updated execution record for node ${nodeId} - status: ${status}`);
-    } catch (e) {
-      console.error(`[${this.workflowId}] ❌ Failed to update execution record for node ${nodeId}:`, e);
-    }
-  }
-
   private async enqueueNodeExecution(nodeId: string) {
     const node = this.nodeMap.get(nodeId);
     if (!node) throw new Error(`Node ${nodeId} not found`);
 
-    const data = await db.credentials.findUnique({
-      where: { workFlowId: this.workflowId },
-    });
+    const credentialId = node.data.formData?.find(
+      (f) => f.name === "credentials"
+    )?.value;
 
-    const credentials = data?.credentials as {
-      info: { name: string; value: string }[];
-      service: string;
-    }[];
+    let credentials: { service: string; info: { name: string; value: string }[] }[] = [];
+    if (credentialId) {
+      const credRecord = await db.credentials.findUnique({
+        where: { id: credentialId },
+      });
+      if (credRecord) {
+        credentials = [
+          {
+            service: credRecord.service,
+            info: credRecord.credentials as { name: string; value: string }[],
+          },
+        ];
+        console.log(`[${this.workflowId}] 🔑 Resolved credential "${credRecord.name}" (${credRecord.service}) for node ${nodeId}`);
+      } else {
+        console.warn(`[${this.workflowId}] ⚠️  Credential ID "${credentialId}" not found in DB for node ${nodeId}`);
+      }
+    } else {
+      console.log(`[${this.workflowId}] ℹ️  No credential configured for node ${nodeId} (type: ${node.type})`);
+    }
 
     const parents = this.parentMap.get(nodeId) || [];
 
@@ -108,27 +103,5 @@ export class WorkFlowExecutor {
     console.log(`[${this.workflowId}] 📤 Enqueued node ${nodeId}`);
   }
 
-  async processNodeExecution(nodeId: string, success: boolean, error?: string) {
-    const status = success ? "completed" : "error";
 
-    await this.updateExecutionRecord(nodeId, status, error);
-
-    await redis.publish(
-      `updates:${this.workflowId}`,
-      JSON.stringify({ nodeId, status })
-    );
-
-    if (success) {
-      const node = this.nodeMap.get(nodeId);
-      if (node) {
-        const output = node.data.formData ?? {};
-        const key = `output:nodeId:${nodeId}`;
-        try {
-          await redis.set(key, JSON.stringify(output), { EX: 120 });
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-  }
 }

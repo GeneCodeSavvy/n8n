@@ -7,13 +7,13 @@ import { isAIMessage } from "@langchain/core/messages";
 import { ExecGmail, ExecTelegram } from "../functions/functions";
 import type { DataConfig } from "../../types";
 import { GOOGLE_API_KEY } from "../../constant";
-const llm = new ChatGoogleGenerativeAI({
-  apiKey: GOOGLE_API_KEY,
-  model: "gemini-2.5-flash",
-  temperature: 0,
-});
 
 export async function RunAgent(inputData: DataConfig) {
+  const llm = new ChatGoogleGenerativeAI({
+    apiKey: GOOGLE_API_KEY,
+    model: "gemini-2.5-flash",
+    temperature: 0,
+  });
   function getTools() {
       const telegram = tool(
         async ({ message }) => {

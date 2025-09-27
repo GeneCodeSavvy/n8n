@@ -28,6 +28,24 @@ app.get("/", (_, res) => {
   res.send("Healthy");
 });
 
+app.post("/workflows", async (_, res) => {
+  try {
+    const id = crypto.randomUUID();
+    await db.workFlows.create({
+      data: {
+        id,
+        name: "Untitled Workflow",
+        nodes: [],
+        edges: [],
+      },
+    });
+    res.json({ id });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 app.get("/workflows", async (_, res) => {
   try {
     const workflows = await db.workFlows.findMany({
@@ -252,6 +270,71 @@ app.delete("/workflows/:id", async (req, res) => {
       where: { id },
     });
     res.json({ message: "Workflow deleted" });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+app.get("/credentials", async (_, res) => {
+  try {
+    const credentials = await db.credentials.findMany({
+      orderBy: { createdAt: "desc" },
+      select: { id: true, name: true, service: true, createdAt: true },
+    });
+    res.json(credentials);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+app.post("/credentials", async (req, res) => {
+  const { name, service, credentials } = req.body;
+  if (!name || !service || !Array.isArray(credentials)) {
+    res.status(400).json({ message: "name, service, and credentials are required" });
+    return;
+  }
+  try {
+    const created = await db.credentials.create({
+      data: {
+        workFlowId: crypto.randomUUID(),
+        name,
+        service,
+        credentials,
+      },
+    });
+    res.json(created);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+app.put("/credentials/:id", async (req, res) => {
+  const { id } = req.params;
+  const { name } = req.body;
+  if (!name) {
+    res.status(400).json({ message: "name is required" });
+    return;
+  }
+  try {
+    const updated = await db.credentials.update({
+      where: { id },
+      data: { name },
+    });
+    res.json(updated);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+app.delete("/credentials/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.credentials.delete({ where: { id } });
+    res.json({ message: "Credential deleted" });
   } catch (e) {
     console.error(e);
     res.status(500).json({ message: "Internal server error" });

@@ -10,5 +10,5 @@ export const credConfig = {
       },
     ],
   },
-  gmail: { service: "Gmail", credentials: [] },
+  gmail: { service: "Gmail", credentials: [{ name: "ResendKey" }] },
 };

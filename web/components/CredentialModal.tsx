@@ -64,6 +64,7 @@ export const CredentialModal = ({
 								name={f.name}
 								required={f.required ?? false}
 								placeholder={f.placeholder}
+								onKeyDown={(e) => e.stopPropagation()}
 							/>
 						</div>
 					))}

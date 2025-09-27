@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BACKEND_URL } from "@/constant";
 import { Workflow, Calendar, ArrowRight, MoreHorizontal, Trash2, Copy } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,8 +27,20 @@ interface WorkflowData {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [workflows, setWorkflows] = useState<WorkflowData[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const createWorkflow = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/workflows`, { method: "POST" });
+      const { id } = await response.json();
+      router.push(`/workflow/${id}`);
+    } catch (error) {
+      console.error("Failed to create workflow:", error);
+      toast.error("Failed to create workflow");
+    }
+  };
 
   const fetchWorkflows = async () => {
     try {
@@ -129,10 +142,8 @@ export default function DashboardPage() {
             <p className="text-muted-foreground text-center max-w-sm mb-4">
               Create your first workflow to start automating your tasks
             </p>
-            <Button asChild>
-              <Link href={`/workflow/new`}>
-                Create Workflow
-              </Link>
+            <Button onClick={createWorkflow}>
+              Create Workflow
             </Button>
           </CardContent>
         </Card>
@@ -143,45 +154,45 @@ export default function DashboardPage() {
               key={workflow.id}
               className="group hover:shadow-md transition-shadow cursor-pointer"
             >
-              <Link href={`/workflow/${workflow.id}`}>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-start gap-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <Workflow className="h-5 w-5 text-primary" />
-                        <span>{getWorkflowName(workflow)}</span>
-                      </div>
-                      {workflow.createdAt && (
-                        <span className="text-xs text-muted-foreground ml-auto">
-                          {formatDistanceToNow(workflow.createdAt)}
-                        </span>
-                      )}
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-start gap-3">
+                  <Link href={`/workflow/${workflow.id}`} className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <Workflow className="h-5 w-5 text-primary" />
+                      <span>{getWorkflowName(workflow)}</span>
                     </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => handleDuplicateWorkflow(workflow.id, getWorkflowName(workflow))}
-                          className="cursor-pointer"
-                        >
-                          <Copy className="mr-2 h-4 w-4" />
-                          Duplicate
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleDeleteWorkflow(workflow.id)}
-                          className="cursor-pointer text-destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </CardTitle>
-                </CardHeader>
+                    {workflow.createdAt && (
+                      <span className="text-xs text-muted-foreground ml-auto">
+                        {formatDistanceToNow(workflow.createdAt)}
+                      </span>
+                    )}
+                  </Link>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onClick={() => handleDuplicateWorkflow(workflow.id, getWorkflowName(workflow))}
+                        className="cursor-pointer"
+                      >
+                        <Copy className="mr-2 h-4 w-4" />
+                        Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleDeleteWorkflow(workflow.id)}
+                        className="cursor-pointer text-destructive"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </CardTitle>
+              </CardHeader>
+              <Link href={`/workflow/${workflow.id}`}>
                 <CardContent>
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <div className="flex items-center gap-4">

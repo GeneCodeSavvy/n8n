@@ -55,14 +55,18 @@ class WebSocketManager {
                 );
               }
 
-              // Update execution record status in DB only on terminal states
-              if (parsed.status === "completed" || parsed.status === "error") {
+              // Update the specific node's execution record on terminal states
+              if (
+                parsed.nodeId &&
+                (parsed.status === "completed" || parsed.status === "error")
+              ) {
                 db.executions
                   .updateMany({
-                    where: { workflowId, status: "running" },
+                    where: { workflowId, nodeId: parsed.nodeId, status: "running" },
                     data: {
                       status: parsed.status,
                       completedAt: new Date(),
+                      ...(parsed.error ? { error: parsed.error } : {}),
                     },
                   })
                   .catch((err: unknown) => {

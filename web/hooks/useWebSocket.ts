@@ -17,10 +17,14 @@ export const useWebSocket = (workflowId: string) => {
 	const wsRef = useRef<WebSocket | null>(null);
 
 	useEffect(() => {
-		if (!workflowId) return;
+		if (!workflowId || !WS_URL || WS_URL === "undefined") return;
 
-		// Create WebSocket connection
-		const ws = new WebSocket(`${WS_URL}/?workflowId=${workflowId}`);
+		let ws: WebSocket;
+		try {
+			ws = new WebSocket(`${WS_URL}/?workflowId=${workflowId}`);
+		} catch {
+			return;
+		}
 		wsRef.current = ws;
 
 		ws.onopen = () => {
@@ -52,7 +56,7 @@ export const useWebSocket = (workflowId: string) => {
 		};
 
 		return () => {
-			ws.close();
+			ws!.close();
 			wsRef.current = null;
 		};
 	}, [workflowId]);

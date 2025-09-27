@@ -34,51 +34,42 @@ export const ExecTelegram = async (data: {
   }[];
   context?: TelegramContext;
 }) => {
-  try {
-    const chatId = data.formData
-      .find((field) => field.name === "chatId")
-      ?.value.trim();
+  const chatId = data.formData
+    .find((field) => field.name === "chatId")
+    ?.value.trim();
 
-    const message = data.formData.find(
-      (field) => field.name === "message"
-    )?.value;
-    if (!chatId || !message) {
-      throw new Error("ChatId and message are required");
-    }
+  const message = data.formData.find(
+    (field) => field.name === "message"
+  )?.value;
 
-    const credentialsData = data.credentials as {
-      info: { name: string; value: string }[];
-      service: string;
-    }[];
-
-    const telegramCreds = credentialsData.find(
-      (cred) => cred.service === "Telegram"
-    );
-    const botToken = telegramCreds?.info
-      .find((info) => info.name === "Bot Token")
-      ?.value.trim();
-
-    if (!botToken) {
-      throw new Error("Telegram bot token not found");
-    }
-
-    const response = await axios.post(
-      `https://api.telegram.org/bot${botToken}/sendMessage`,
-      {
-        chat_id: chatId,
-        text: data.context?.message ? message + data.context.message : message,
-      }
-    );
-
-    if (!response.data.ok) {
-      throw new Error("Failed to send message");
-    }
-
-    return true;
-  } catch (e) {
-    console.error(e);
-    return false;
+  if (!chatId || !message) {
+    throw new Error("ChatId and message are required");
   }
+
+  const telegramCreds = data.credentials.find(
+    (cred) => cred.service === "Telegram"
+  );
+  const botToken = telegramCreds?.info
+    .find((info) => info.name === "Bot Token")
+    ?.value.trim();
+
+  if (!botToken) {
+    throw new Error("Telegram bot token not found");
+  }
+
+  const response = await axios.post(
+    `https://api.telegram.org/bot${botToken}/sendMessage`,
+    {
+      chat_id: chatId,
+      text: data.context?.message ? message + data.context.message : message,
+    }
+  );
+
+  if (!response.data.ok) {
+    throw new Error(`Telegram API error: ${JSON.stringify(response.data)}`);
+  }
+
+  return true;
 };
 
 export const ListenTelegram = async (

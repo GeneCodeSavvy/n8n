@@ -26,11 +26,12 @@ export const publishUpdates = async (
   redis: RedisClient,
   workflowId: string,
   nodeId: string,
-  status: string
+  status: string,
+  error?: string
 ) => {
   await redis.publish(
     `updates:${workflowId}`,
-    JSON.stringify({ nodeId, workflowId, status })
+    JSON.stringify({ nodeId, workflowId, status, ...(error ? { error } : {}) })
   );
 };
 

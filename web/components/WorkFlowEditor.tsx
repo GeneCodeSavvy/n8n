@@ -57,6 +57,7 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
   const [showSettings, setShowSettings] = useState(false);
   const isInitializingRef = useRef(true);
   const handleExecuteRef = useRef<() => void>(() => {});
+  const isExecutingRef = useRef(false);
 
   const { getNodeStatus, clearNodeStatuses } = useWebSocket(workFlowId);
 
@@ -75,6 +76,8 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
   }, [setNodes]);
 
   const handleExecute = useCallback(async () => {
+    if (isExecutingRef.current) return;
+    isExecutingRef.current = true;
     setIsRunning(true);
     try {
       clearNodeStatuses();
@@ -90,6 +93,7 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
       toast.error("Execution Failed");
     } finally {
       setIsRunning(false);
+      isExecutingRef.current = false;
     }
   }, [workFlowId, clearNodeStatuses]);
 
@@ -161,13 +165,13 @@ function WorkFlowArea({ workFlowId }: { workFlowId: string }) {
             },
             draggable: true,
           }));
-          setNodes((s) => s.concat(enhancedNodes));
+          setNodes(enhancedNodes);
           if (nodesData.edges.length > 0) {
             const cleaned = filterEdgesForExistingNodes(
               nodesData.edges,
               enhancedNodes
             );
-            setEdges((e) => e.concat(cleaned));
+            setEdges(cleaned);
           }
         }
         setTimeout(() => {

@@ -128,7 +128,13 @@ export default function CredentialsPage() {
   const handleDuplicateCredential = async (credential: CredentialData) => {
     setNewCredentialName(`${credential.name} (Copy)`);
     setNewCredentialService(credential.service);
-    setNewCredentialValues(credential.service === "Telegram" ? [{ name: "Bot Token", value: "" }] : []);
+    setNewCredentialValues(
+      credential.service === "Telegram"
+        ? [{ name: "Bot Token", value: "" }]
+        : credential.service === "Gmail"
+        ? [{ name: "ResendKey", value: "" }]
+        : []
+    );
     setIsCreateDialogOpen(true);
   };
 
@@ -266,7 +272,16 @@ export default function CredentialsPage() {
                 <select
                   id="service"
                   value={newCredentialService}
-                  onChange={(e) => setNewCredentialService(e.target.value)}
+                  onChange={(e) => {
+                    setNewCredentialService(e.target.value);
+                    if (e.target.value === "Telegram") {
+                      setNewCredentialValues([{ name: "Bot Token", value: "" }]);
+                    } else if (e.target.value === "Gmail") {
+                      setNewCredentialValues([{ name: "ResendKey", value: "" }]);
+                    } else {
+                      setNewCredentialValues([]);
+                    }
+                  }}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                   required
                 >
@@ -289,6 +304,23 @@ export default function CredentialsPage() {
                     setNewCredentialValues(newValues);
                   }}
                   placeholder="Enter your Telegram bot token"
+                  required
+                />
+              </div>
+            )}
+            {editingCredential === null && newCredentialService === "Gmail" && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="resendKey">Resend API Key</Label>
+                <Input
+                  id="resendKey"
+                  value={newCredentialValues.find((v) => v.name === "ResendKey")?.value || ""}
+                  onChange={(e) => {
+                    const newValues = newCredentialValues.map((v) =>
+                      v.name === "ResendKey" ? { ...v, value: e.target.value } : v
+                    );
+                    setNewCredentialValues(newValues);
+                  }}
+                  placeholder="Enter your Resend API key"
                   required
                 />
               </div>

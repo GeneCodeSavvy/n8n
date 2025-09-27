@@ -8,9 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FormEvent, useState } from "react";
-import { CredentialModal } from "../CredentialModal";
-import { useCredentialStore } from "@/store/credentials";
+import { FormEvent, useState, useEffect } from "react";
 import { Button } from "../ui/button";
 import { useNodeDataStore } from "@/store/nodedata";
 import { Loader } from "lucide-react";
@@ -20,6 +18,9 @@ import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
+import { BACKEND_URL } from "@/constant";
+
+type ApiCredential = { id: string; name: string; service: string };
 
 export default function NodeForm({
   type,
@@ -29,9 +30,17 @@ export default function NodeForm({
   nodeId: string;
 }) {
   const config = nodeConfigs[type as keyof typeof nodeConfigs];
-  const [credentialModal, setCredentialModal] = useState(false);
-  const { credentials } = useCredentialStore();
+  const [apiCredentials, setApiCredentials] = useState<ApiCredential[]>([]);
   const { addNodeData, getNodeData } = useNodeDataStore();
+
+  useEffect(() => {
+    fetch(`${BACKEND_URL}/credentials`)
+      .then((r) => r.json())
+      .then((data: ApiCredential[]) => {
+        setApiCredentials(data.filter((c) => c.service === config.label));
+      })
+      .catch(() => {});
+  }, [config.label]);
   const [submitting, setSubmitting] = useState(false);
   const savedData = getNodeData(nodeId);
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
@@ -148,21 +157,17 @@ export default function NodeForm({
               <SelectValue placeholder="Select credentials" />
             </SelectTrigger>
             <SelectContent>
-              <div
-                className="cursor-pointer px-2 py-1.5 text-sm font-medium hover:bg-accent rounded-sm"
-                onClick={() => setCredentialModal(true)}
-              >
-                + Add Credentials
-              </div>
-              {credentials.map((c, i) => (
-                <SelectItem
-                  key={i}
-                  value={c.service}
-                  className="cursor-pointer"
-                >
-                  {c.service}-{i + 1}
-                </SelectItem>
-              ))}
+              {apiCredentials.length === 0 ? (
+                <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                  No credentials found. Add them in the dashboard.
+                </div>
+              ) : (
+                apiCredentials.map((c) => (
+                  <SelectItem key={c.id} value={c.id} className="cursor-pointer">
+                    {c.name}
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
         </div>
@@ -262,18 +267,6 @@ export default function NodeForm({
         </Button>
       </form>
 
-      {credentialModal && (
-        <CredentialModal
-          service={config.label}
-          open={credentialModal}
-          credentialFields={
-            type === "ai"
-              ? dynamicCredentialFields || []
-              : config.credentials || []
-          }
-          onOpenChange={setCredentialModal}
-        />
-      )}
     </div>
   );
 }
