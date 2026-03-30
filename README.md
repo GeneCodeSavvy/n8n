@@ -4,6 +4,10 @@ An open-source workflow automation platform inspired by n8n. Build automations v
 
 **Repo:** https://github.com/GeneCodeSavvy/n8n
 
+## Demo
+
+https://github.com/user-attachments/assets/0feeefdc-6827-4fa6-99ac-82657ac0fa6d
+
 ---
 
 ## Architecture
