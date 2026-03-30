@@ -1,201 +1,237 @@
-# n8n Clone - Visual Workflow Automation Platform
+# n8n — Visual Workflow Automation Platform
 
-A modern, open-source workflow automation platform built with React Flow, Next.js, and Node.js. This project provides a visual interface for creating automated workflows with support for multiple integrations including Telegram, Gmail, and AI agents.
+An open-source workflow automation platform inspired by n8n. Build automations visually with a drag-and-drop canvas, connect services like Telegram and Gmail, and run AI-powered workflows.
 
-## 🚀 Features
-
-- **Visual Workflow Editor**: Drag-and-drop interface powered by React Flow for creating complex workflows
-- **Multiple Node Types**: Support for various automation nodes including:
-  - **Manual Trigger**: Start workflows manually
-  - **Telegram**: Send messages via Telegram Bot API
-  - **Gmail**: Send emails using Resend API
-  - **WhatsApp**: Send messages via WhatsApp API (planned)
-  - **AI Agent**: Integrate with AI models (OpenAI, Gemini, Claude)
-- **Credential Management**: Secure storage and management of API keys and credentials
-- **Real-time Execution**: Execute workflows with real-time feedback
-- **Modern Tech Stack**: Built with Next.js 15, React 19, TypeScript, and Tailwind CSS
-- **Database Integration**: PostgreSQL with Prisma ORM for data persistence
-
-## 🏗️ Architecture
-
-This project consists of two main parts:
-
-- **Frontend (`/web`)**: Next.js application with React Flow for the visual editor
-- **Backend (`/server`)**: Express.js API server with Prisma ORM and PostgreSQL
-
-## 📋 Prerequisites
-
-Before you begin, ensure you have the following installed:
-
-- [Node.js](https://nodejs.org/) (v18 or higher)
-- [Bun](https://bun.sh/) (for backend)
-- [Docker](https://www.docker.com/) and Docker Compose
-- [PostgreSQL](https://www.postgresql.org/) (or use Docker)
-
-## 🛠️ Installation & Setup
-
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-cd n8n-clone
-```
-
-### 2. Database Setup
-
-Start the PostgreSQL database using Docker Compose:
-
-```bash
-cd server
-docker-compose up -d
-```
-
-This will start a PostgreSQL container with the following default credentials:
-
-- **Database**: `mydb`
-- **Username**: `myuser`
-- **Password**: `mysecretpassword`
-- **Port**: `5432`
-
-### 3. Backend Setup
-
-```bash
-cd server
-
-# Install dependencies
-bun install
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your database URL and API keys
-
-# Run database migrations
-bunx prisma migrate dev
-
-# Generate Prisma client
-bunx prisma generate
-
-# Start the backend server
-bun run index.ts
-```
-
-The backend will be available at `http://localhost:8000`
-
-### 4. Frontend Setup
-
-```bash
-cd web
-
-# Install dependencies
-npm install
-# or
-bun install
-
-# Start the development server
-npm run dev
-# or
-bun dev
-```
-
-The frontend will be available at `http://localhost:3000`
-
-## 🔧 Environment Variables
-
-Create a `.env` file in the `server` directory with the following variables:
-
-```env
-# Database
-DATABASE_URL="postgresql://myuser:mysecretpassword@localhost:5432/mydb"
-
-# API Keys (optional)
-RESEND_API_KEY="your_resend_api_key_here"
-```
-
-## 📖 Usage
-
-### Creating Your First Workflow
-
-1. **Open the Application**: Navigate to `http://localhost:3000`
-2. **Create New Workflow**: Click the "New Workflow" button
-3. **Add Nodes**:
-   - Start with a **Manual Trigger** node
-   - Add action nodes like **Telegram** or **Gmail**
-   - Connect nodes by dragging from one node's output to another's input
-4. **Configure Nodes**: Click on any node to configure its settings
-5. **Set Credentials**: Configure API keys and credentials for your integrations
-6. **Save Workflow**: Click the save button to persist your workflow
-7. **Execute**: Click the execute button to run your workflow
-
-### Supported Integrations
-
-#### Telegram
-
-- **Setup**: Create a bot using [@BotFather](https://t.me/botfather) on Telegram
-- **Configuration**: Add your bot token in the credentials section
-- **Usage**: Configure chat ID and message content
-
-#### Gmail
-
-- **Setup**: Get a Resend API key from [resend.com](https://resend.com)
-- **Configuration**: Add your Resend API key in the credentials section
-- **Usage**: Configure recipient email, subject, and body
-
-## 🗂️ Project Structure
-
-```
-n8n-clone/
-├── web/                    # Next.js frontend application
-│   ├── app/               # Next.js app directory
-│   ├── components/        # React components
-│   │   ├── nodes/        # Node-specific components
-│   │   └── ui/           # Reusable UI components
-│   ├── lib/              # Utility functions and types
-│   ├── store/            # Zustand state management
-│   └── helper/           # Helper functions
-├── server/               # Express.js backend
-│   ├── execution/        # Workflow execution logic
-│   ├── prisma/          # Database schema and migrations
-│   ├── routes/          # API routes
-│   └── validations/     # Request validation schemas
-└── README.md
-```
-
-## 🔌 API Endpoints
-
-### Workflows
-
-- `GET /workflow/:id` - Get workflow data
-- `POST /workflow/save` - Save workflow
-- `POST /workflow/execute/:id` - Execute workflow
-
-### Credentials
-
-- `POST /credentials/new` - Save credentials
-- `GET /credentials?workflowid=:id` - Get workflow credentials
-
-## 🛠️ Development
-
-### Adding New Node Types
-
-1. **Define Node Configuration** in `web/lib/nodes.ts`
-2. **Create Node Component** in `web/components/nodes/`
-3. **Add Execution Logic** in `server/execution/functions/functions.ts`
-4. **Update Node Types** in the workflow editor
-
-### Database Schema
-
-The project uses Prisma with PostgreSQL. Key models:
-
-- **WorkFlows**: Stores workflow definitions with nodes and edges
-- **Credentials**: Stores encrypted credentials for each workflow
-
-## 🙏 Acknowledgments
-
-- [n8n](https://n8n.io/) for inspiration
-- [React Flow](https://reactflow.dev/) for the visual workflow editor
-- [Next.js](https://nextjs.org/) for the frontend framework
-- [Prisma](https://prisma.io/) for database management
+**Repo:** https://github.com/GeneCodeSavvy/n8n
 
 ---
 
-**Happy Automating! 🚀**
+## Architecture
+
+```
+Web (Next.js :3000)
+  ↕ HTTP REST  →  Server (Express :8000)
+  ↕ WebSocket       ↓
+                Redis "tasks" list (BLPOP)
+                    ↓
+               Worker (Bun)
+                    ↓ Redis pub/sub "updates:<workflowId>"
+                    ↑ Server WebSocketManager → Web
+                    ↓
+               PostgreSQL (via Server/Prisma)
+```
+
+The monorepo has three packages:
+
+| Package | Role |
+|---------|------|
+| `web/` | Next.js frontend — visual workflow editor |
+| `server/` | Express API — workflow storage, credential resolution, execution orchestration |
+| `worker/` | Bun process — pops tasks from Redis queue and executes node functions |
+
+---
+
+## Tech Stack
+
+| Layer | Stack |
+|-------|-------|
+| Frontend | Next.js 15, React 19, Tailwind CSS v4, React Flow (`@xyflow/react`) |
+| State | Zustand, TanStack Query |
+| Backend | Express 5 on Bun |
+| Worker | Bun runtime, LangChain, Google Gemini |
+| Database | PostgreSQL + Prisma ORM |
+| Queue | Redis (list for tasks, pub/sub for status updates) |
+| Real-time | `ws` WebSocket library |
+| Email | Resend SDK |
+| AI | LangChain + `@langchain/google-genai` |
+
+---
+
+## Prerequisites
+
+- [Bun](https://bun.sh/) v1.2+
+- [Docker](https://www.docker.com/) and Docker Compose (for PostgreSQL)
+- Redis running locally on port 6379
+- A [Resend](https://resend.com) account for Gmail nodes
+- A Telegram bot token for Telegram nodes
+- A Google API key for AI agent nodes
+
+---
+
+## Setup
+
+### 1. Clone
+
+```bash
+git clone https://github.com/GeneCodeSavvy/n8n.git
+cd n8n
+```
+
+### 2. Install dependencies
+
+```bash
+bun install          # root dev deps (concurrently)
+cd server && bun install
+cd ../worker && bun install
+cd ../web && bun install
+```
+
+### 3. Start PostgreSQL
+
+```bash
+cd server
+docker compose up -d
+```
+
+Default credentials: `myuser` / `mysecretpassword` / db: `mydb` / port: `5432`
+
+### 4. Environment variables
+
+**`server/.env`**
+```env
+DATABASE_URL="postgresql://myuser:mysecretpassword@localhost:5432/mydb"
+RESEND_API_KEY=your_resend_api_key   # fallback if not set per-credential
+PORT=8000
+```
+
+**`web/.env.local`**
+```env
+NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+NEXT_PUBLIC_WS_URL=ws://localhost:8000
+```
+
+**`worker/.env`**
+```env
+GOOGLE_API_KEY=your_google_api_key   # required only for AI agent nodes
+REDIS_URL=redis://localhost:6379
+```
+
+### 5. Push database schema
+
+```bash
+cd server
+npx prisma db push
+npx prisma generate
+```
+
+> Always use `prisma db push` — not `prisma migrate dev`. See CLAUDE.md for details.
+
+### 6. Start all services
+
+```bash
+# From repo root
+bun run dev:all          # server + worker + web
+
+# Or individually
+bun run dev:backend      # server + worker only
+bun run dev:server       # server only
+bun run dev:worker       # worker only
+bun run dev:web          # web only
+```
+
+| Service | URL |
+|---------|-----|
+| Web | http://localhost:3000 |
+| Server | http://localhost:8000 |
+
+---
+
+## Usage
+
+1. Open http://localhost:3000
+2. Click **New Workflow** on the dashboard
+3. Drag nodes from the left panel onto the canvas
+4. Connect nodes by dragging from one node's handle to another
+5. Click a node to open its configuration panel
+6. Add credentials via **Dashboard → Credentials** before configuring nodes
+7. Click **Save**, then **Run** (or the play button on the Manual node)
+
+---
+
+## Node Types
+
+| Node | Trigger / Action | Credential required |
+|------|-----------------|---------------------|
+| Manual Trigger | Trigger — starts the workflow | None |
+| Telegram | Action — sends a message via Bot API | Bot Token |
+| Gmail | Action — sends email via Resend | Resend API Key (optional, falls back to env) |
+| AI Agent | Action — LangChain tool-calling agent | Google API Key (via env) |
+
+---
+
+## Credentials
+
+Credentials are created at **Dashboard → Credentials** and stored in PostgreSQL. Each node's configuration panel shows a dropdown of compatible credentials. The credential ID is stored in the node's `formData` and resolved by the server at execution time.
+
+---
+
+## API Reference
+
+### Workflows
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/workflows` | List all workflows |
+| `POST` | `/workflows` | Create new workflow |
+| `GET` | `/workflow/:id` | Get workflow by ID |
+| `PUT` | `/workflow/save` | Save workflow nodes and edges |
+| `PUT` | `/workflows/:id/name` | Rename workflow |
+| `DELETE` | `/workflows/:id` | Delete workflow |
+| `POST` | `/workflow/execute/:id` | Execute workflow |
+
+### Credentials
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/credentials` | List all credentials |
+| `POST` | `/credentials` | Create credential (returns ID for node formData) |
+| `GET` | `/credentials/:workflowId` | Get credentials for a workflow |
+| `DELETE` | `/credentials/:id` | Delete credential |
+
+---
+
+## Adding a New Node Type
+
+1. Add node config to `web/lib/nodes.ts` — define `credentials`, `formFields`, and `modes`
+2. Create a node component in `web/components/nodes/`
+3. Register it in `web/components/nodes/NodesLibrary.tsx`
+4. Add execution handler in `worker/exec/functions/functions.ts`
+5. Register the handler in `worker/exec/functions/configs.ts`
+
+---
+
+## Project Structure
+
+```
+n8n/
+├── web/                        # Next.js frontend
+│   ├── app/                    # App router pages
+│   ├── components/             # React components
+│   │   ├── nodes/              # Node-specific components
+│   │   └── ui/                 # shadcn/ui components
+│   ├── hooks/                  # Custom hooks (WebSocket, etc.)
+│   ├── lib/                    # Node configs, utilities
+│   ├── store/                  # Zustand stores
+│   └── helper/                 # HTTP helpers, form data embedding
+├── server/                     # Express API
+│   ├── execution/              # WorkFlowExecutor (BFS orchestration)
+│   ├── helper/                 # Node serialization
+│   ├── prisma/                 # Schema and Prisma client
+│   ├── validations/            # Zod schemas
+│   └── websocket.ts            # WebSocketManager
+├── worker/                     # Task executor
+│   ├── exec/
+│   │   ├── agent/              # LangChain AI agent
+│   │   └── functions/          # Node execution handlers
+│   ├── index.ts                # Redis BLPOP consumer loop
+│   ├── redis.ts                # Redis pub/sub helpers
+│   └── resend.ts               # Email sending via Resend
+└── README.md
+```
+
+---
+
+## Acknowledgements
+
+- [n8n](https://n8n.io/) for the inspiration
+- [React Flow](https://reactflow.dev/) for the visual canvas
+- [Resend](https://resend.com/) for email delivery
+- [LangChain](https://langchain.com/) for AI agent tooling

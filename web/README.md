@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# web
 
-## Getting Started
+Next.js 15 frontend — visual workflow editor and dashboard.
 
-First, run the development server:
+## Stack
+
+- **Framework**: Next.js 15 (App Router)
+- **UI**: React 19, Tailwind CSS v4, shadcn/ui, Radix UI
+- **Canvas**: React Flow (`@xyflow/react`)
+- **State**: Zustand (node data), TanStack Query (server state)
+- **Real-time**: WebSocket (custom `useWebSocket` hook)
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+bun install
+```
+
+Create `web/.env.local`:
+```env
+NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+NEXT_PUBLIC_WS_URL=ws://localhost:8000
+```
+
+## Run
+
+```bash
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Frontend starts at `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Key Files
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| File | Role |
+|------|------|
+| `app/dashboard/page.tsx` | Workflow list — create, delete, duplicate |
+| `app/dashboard/credentials/page.tsx` | Credential management |
+| `app/workflow/[id]/page.tsx` | Workflow editor page |
+| `components/WorkFlowEditor.tsx` | Main React Flow canvas, save/run logic |
+| `components/nodes/NodeForm.tsx` | Node configuration panel (credentials, formFields, mode) |
+| `components/nodes/NodesLibrary.tsx` | Left-side node picker |
+| `lib/nodes.ts` | Node type registry — defines credentials, formFields, modes per type |
+| `store/nodedata.ts` | Zustand store for unsaved node form data |
+| `hooks/useWebSocket.ts` | WebSocket connection — receives execution status updates |
+| `helper/embeddFormData.ts` | Merges Zustand store data into nodes before saving |
+| `helper/http.ts` | Typed API helpers (`saveWorkflow`, `getWorkflow`, etc.) |
 
-## Learn More
+## Save vs Run
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Save**: Embeds form data from the Zustand store into node objects, then `PUT /workflow/save`. Always save before running.
+- **Run**: `POST /workflow/execute/:id` — executes the last saved version.
+- There are two Run triggers: the toolbar **Run** button and the play button on the Manual node. Both call the same handler.
