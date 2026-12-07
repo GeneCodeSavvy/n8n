@@ -42,17 +42,12 @@ export default function DashboardPage() {
     }
   };
 
-  const fetchWorkflows = async () => {
-    try {
-      const response = await fetch(`${BACKEND_URL}/workflows`);
-      const data = await response.json();
-      setWorkflows(data || []);
-    } catch (error) {
-      console.error("Failed to fetch workflows:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchWorkflows = () =>
+    fetch(`${BACKEND_URL}/workflows`)
+      .then((response) => response.json())
+      .then((data) => setWorkflows(data || []))
+      .catch((error) => console.error("Failed to fetch workflows:", error))
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     fetchWorkflows();

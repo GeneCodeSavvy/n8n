@@ -21,20 +21,15 @@ export default function ExecutionsPage() {
   const [loading, setLoading] = useState(true);
   const [filterWorkflowId, setFilterWorkflowId] = useState<string>("");
 
-  const fetchExecutions = useCallback(async () => {
-    setLoading(true);
-    try {
-      const url = filterWorkflowId
-        ? `${BACKEND_URL}/executions/${filterWorkflowId}`
-        : `${BACKEND_URL}/executions`;
-      const response = await fetch(url);
-      const data = await response.json();
-      setExecutions(data || []);
-    } catch (error) {
-      console.error("Failed to fetch executions:", error);
-    } finally {
-      setLoading(false);
-    }
+  const fetchExecutions = useCallback(() => {
+    const url = filterWorkflowId
+      ? `${BACKEND_URL}/executions/${filterWorkflowId}`
+      : `${BACKEND_URL}/executions`;
+    return fetch(url)
+      .then((response) => response.json())
+      .then((data) => setExecutions(data || []))
+      .catch((error) => console.error("Failed to fetch executions:", error))
+      .finally(() => setLoading(false));
   }, [filterWorkflowId]);
 
   useEffect(() => {
@@ -95,7 +90,10 @@ export default function ExecutionsPage() {
         <Button
           variant="outline"
           size="icon"
-          onClick={fetchExecutions}
+          onClick={() => {
+            setLoading(true);
+            void fetchExecutions();
+          }}
           disabled={loading}
         >
           <RefreshCw className="h-4 w-4" />
@@ -106,7 +104,10 @@ export default function ExecutionsPage() {
         <div className="flex gap-2 mb-4">
           <select
             value={filterWorkflowId}
-            onChange={(e) => setFilterWorkflowId(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setFilterWorkflowId(e.target.value);
+            }}
             className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <option value="">All Workflows</option>
