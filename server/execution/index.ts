@@ -1,6 +1,6 @@
 import type { ExecEdge, ExecNode } from "../helper/serializenodes";
 import { db } from "../prisma/db";
-import { redis } from "./redis";
+import { enqueueTask } from "./redis";
 
 export type Workflow = { id: string; nodes: ExecNode[]; edges: ExecEdge[] };
 
@@ -98,7 +98,7 @@ export class WorkFlowExecutor {
       },
     };
 
-    await redis.rPush("tasks", JSON.stringify(payload));
+    await enqueueTask(payload);
 
     console.log(`[${this.workflowId}] 📤 Enqueued node ${nodeId}`);
   }

@@ -10,7 +10,8 @@ class WebSocketManager {
 
   constructor(server: any) {
     this.wss = new WebSocketServer({ server });
-    this.redisSub = createClient();
+    this.redisSub = createClient({ url: process.env.REDIS_URL });
+    this.redisSub.on("error", (error) => console.error("Redis subscriber error:", error.message));
     this.initializeRedis();
     this.setupWebSocketServer();
   }

@@ -3,7 +3,8 @@ import { ExecNodeFunction } from "./exec";
 import { publishUpdates } from "./redis";
 import type { RedisClient } from "./types";
 
-const redis = createClient();
+const redis = createClient({ url: process.env.REDIS_URL, RESP: 2 });
+redis.on("error", (error) => console.error("Redis worker connection error:", error.message));
 
 const processNodeExecution = async (
   redis: RedisClient,
